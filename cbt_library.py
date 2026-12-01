@@ -73,8 +73,8 @@ MANAGER = """
 {% if error %}<p class="danger">{{error}}</p>{% endif %}
 <form method="post" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="{{csrf}}">
-<label>Judul ujian <input type="text" name="title" maxlength="160" required placeholder="Contoh: Tryout Trensains 2"></label>
-<label>Untuk anak <select name="child_slug">{% for slug,name in children.items() %}<option value="{{slug}}">{{name}}</option>{% endfor %}</select></label>
+<label>Judul ujian <input type="text" name="title" value="{{selected_title}}" maxlength="160" required placeholder="Contoh: Aptitude Test - Level 1"></label>
+<label>Untuk anak <select name="child_slug">{% for slug,name in children.items() %}<option value="{{slug}}" {% if slug == selected_child %}selected{% endif %}>{{name}}</option>{% endfor %}</select></label>
 <label>File HTML (.html, maksimal 350 KB) <input type="file" name="html_file" accept=".html,text/html" required></label>
 <button type="submit">Upload sebagai Draft</button>
 </form>
@@ -85,7 +85,7 @@ MANAGER = """
 <p><a href="{{url_for('cbt_library.view',exam_id=item.id)}}" target="_blank" rel="noopener">Pratinjau CBT</a>{% if item.published %} · <a href="{{url_for('cbt_library.view',exam_id=item.id)}}">Link siswa</a>{% endif %}</p>
 <form method="post" action="{{url_for('cbt_library.toggle',exam_id=item.id)}}" style="padding:0;border:0;background:none;margin:0">
 <input type="hidden" name="csrf" value="{{csrf}}"><button type="submit">{{"Nonaktifkan" if item.published else "Publish CBT"}}</button></form>
-{% if not item.integrated %}
+{% if not item.integrated and item.child_slug == "hadziq" %}
 <form method="post" action="{{url_for('cbt_library.integrate',exam_id=item.id)}}" style="padding:0;border:0;background:none;margin:8px 0 0">
 <input type="hidden" name="csrf" value="{{csrf}}"><button type="submit">Integrasikan Nilai</button>
 </form>{% endif %}
@@ -134,7 +134,7 @@ def manager():
                                         (uuid.uuid4(), title, slug, html, json.dumps(_manifest(html)) if _manifest(html) else None))
                             conn.commit()
                         return redirect(url_for("cbt_library.manager"))
-    response = make_response(render_template_string(MANAGER, csrf=_token(), children=CHILDREN, items=_list_items(), error=error))
+    response = make_response(render_template_string(MANAGER, csrf=_token(), children=CHILDREN, items=_list_items(), error=error, selected_child=request.form.get("child_slug", request.args.get("child", "")), selected_title=request.form.get("title", "Aptitude Test - Level 1" if request.args.get("child") == "fiori" else "")))
     response.headers["Cache-Control"] = "private, no-store"
     return response
 
