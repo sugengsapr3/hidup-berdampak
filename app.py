@@ -197,6 +197,12 @@ def child_profile(slug):
 # LEARNING HUB - GENERASI BERDAMPAK
 # =====================================================
 
+# The legacy Trensains route is not a cbt_html_packages row; it saves scores to learning_results.
+LEGACY_CBT_PACKAGES = {
+    "hadziq": ({"key": "trensains", "integrated": True},),
+}
+
+
 @app.route("/generasi-berdampak/learninghub")
 def learninghub_home():
     student_slugs = ("dzaky", "hadziq", "fiori", "hazel")
@@ -215,8 +221,8 @@ def learninghub_home():
                 cur.execute(
                     """
                     SELECT child_slug,
-                           COUNT(*) AS published_count,
-                           COUNT(*) FILTER (WHERE answer_keys IS NOT NULL) AS integrated_count
+                           COUNT(DISTINCT id) AS published_count,
+                           COUNT(DISTINCT id) FILTER (WHERE answer_keys IS NOT NULL) AS integrated_count
                     FROM cbt_html_packages
                     WHERE child_slug IN (%s, %s, %s, %s)
                       AND published = TRUE
@@ -226,25 +232,35 @@ def learninghub_home():
                 )
                 rows = cur.fetchall()
 
-            cbt_stats = {
-                slug: {
-                    "published_count": 0,
-                    "integrated_count": 0,
-                    "status": "none",
-                }
+            database_counts = {
+                slug: {"published_count": 0, "integrated_count": 0}
                 for slug in student_slugs
             }
             for slug, published_count, integrated_count in rows:
-                published_count = int(published_count)
-                integrated_count = int(integrated_count)
-                if published_count > 0 and integrated_count == published_count:
+                if slug in database_counts:
+                    database_counts[slug] = {
+                        "published_count": int(published_count),
+                        "integrated_count": int(integrated_count),
+                    }
+
+            cbt_stats = {}
+            for slug in student_slugs:
+                legacy_packages = LEGACY_CBT_PACKAGES.get(slug, ())
+                published_count = (
+                    len(legacy_packages) + database_counts[slug]["published_count"]
+                )
+                integrated_count = (
+                    sum(bool(package["integrated"]) for package in legacy_packages)
+                    + database_counts[slug]["integrated_count"]
+                )
+                if published_count == 0:
+                    status = "none"
+                elif integrated_count == published_count:
                     status = "full"
                 elif integrated_count > 0:
                     status = "partial"
-                elif published_count > 0:
-                    status = "not_integrated"
                 else:
-                    status = "none"
+                    status = "not_integrated"
                 cbt_stats[slug] = {
                     "published_count": published_count,
                     "integrated_count": integrated_count,
@@ -268,6 +284,7 @@ def learninghub_child(slug):
     if slug not in templates:
         abort(404)
 
+    legacy_cbt_exams = LEGACY_CBT_PACKAGES.get(slug, ())
     cbt_exams = []
     if db.db_enabled():
         try:
@@ -288,7 +305,11 @@ def learninghub_child(slug):
                 ]
         except Exception:
             app.logger.exception("Gagal memuat daftar CBT Learning Hub untuk %s", slug)
-    return render_template(templates[slug], cbt_exams=cbt_exams)
+    return render_template(
+        templates[slug],
+        cbt_exams=cbt_exams,
+        legacy_cbt_exams=legacy_cbt_exams,
+    )
 
 
 @app.route("/generasi-berdampak/hadziq/learninghub/cbt")

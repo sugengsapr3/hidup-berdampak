@@ -49,17 +49,19 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
       <h1>Hadziq Dizhwar</h1>
       <p class="lead">Persiapan seleksi sekolah · Tryout CBT, latihan, dan evaluasi hasil belajar.</p>
     </div>
-    <div class="count">📘 {{ 1 + (cbt_exams|length) }} paket CBT tersedia</div>
+    <div class="count">📘 {{ legacy_cbt_exams|length + cbt_exams|length }} paket CBT tersedia</div>
   </div>
   <section aria-labelledby="cbt-heading">
     <h2 class="section-title" id="cbt-heading">Daftar Tryout</h2>
     <div class="cards">
+      {% for legacy_exam in legacy_cbt_exams %}
       <article class="card">
-        <div class="card-top"><span class="tag cbt-status-badge">CBT Aktif · Nilai terintegrasi</span></div>
+        <div class="card-top"><span class="tag cbt-status-badge">CBT Aktif · {{ "Nilai terintegrasi" if legacy_exam.integrated else "Nilai belum terintegrasi" }}</span></div>
         <h2>CBT Trensains Muhammadiyah Sragen</h2>
         <p>75 menit · Matematika, IPA, Bahasa Arab, dan Akhlak Islam. Nilai serta pembahasan otomatis.</p>
         <div class="card-footer"><a class="btn" href="/generasi-berdampak/hadziq/learninghub/cbt" aria-label="Mulai CBT Trensains Muhammadiyah Sragen">Mulai CBT <span aria-hidden="true">→</span></a></div>
       </article>
+      {% endfor %}
       {% for exam in cbt_exams %}
       <article class="card">
         <div class="card-top">
