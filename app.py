@@ -215,7 +215,7 @@ def learninghub_child(slug):
         abort(404)
 
     cbt_exams = []
-    if slug == "hadziq" and db.db_enabled():
+    if slug in ("hadziq", "fiori") and db.db_enabled():
         try:
             # A newly uploaded HTML CBT becomes visible as soon as it is published.
             # Keep the legacy Trensains card available even if the query fails.
