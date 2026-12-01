@@ -92,6 +92,7 @@ td strong{color:#f4f7fb}
   .projects,.timeline{grid-template-columns:1fr}
   .score{font-size:50px}
 }
+.cbt-section .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}.cbt-section .tag{display:inline-block;color:#bcd0f0;border:1px solid #45556d;border-radius:30px;padding:4px 9px;font-size:12px;margin-bottom:12px}.cbt-section .btn{display:inline-block;background:var(--gold);color:#152031;border-radius:9px;padding:12px 16px;font-weight:800;margin-top:12px}
 </style>
 </head>
 <body>
@@ -117,6 +118,10 @@ td strong{color:#f4f7fb}
       <span class="pill">🦅 Beasiswa Garuda</span>
       <span class="pill">📈 One Story, One Direction</span>
     </div>
+  </section>
+
+  <section class="section cbt-section" aria-label="Daftar CBT Dzaky">
+    <h2>Daftar CBT Dzaky</h2>{% if cbt_exams %}<div class="cards">{% for exam in cbt_exams %}<article class="card"><span class="tag">CBT Aktif · {{ "Nilai terintegrasi" if exam.integrated else "Nilai belum terintegrasi" }}</span><h2>{{ exam.title }}</h2><a class="btn" href="{{ url_for('cbt_library.view', exam_id=exam.id) }}">Mulai CBT</a></article>{% endfor %}</div>{% else %}<div class="card"><h2>Materi dalam persiapan</h2><p>Belum ada ujian yang diterbitkan untuk profil ini. Modul baru akan muncul di sini.</p></div>{% endif %}
   </section>
 
   <section class="grid kpis" aria-label="Target utama">
