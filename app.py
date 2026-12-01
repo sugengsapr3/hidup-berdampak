@@ -197,9 +197,79 @@ def child_profile(slug):
 # LEARNING HUB - GENERASI BERDAMPAK
 # =====================================================
 
+# The legacy Trensains route is not a cbt_html_packages row; it saves scores to learning_results.
+LEGACY_CBT_PACKAGES = {
+    "hadziq": ({"key": "trensains", "integrated": True},),
+}
+
+
 @app.route("/generasi-berdampak/learninghub")
 def learninghub_home():
-    return render_template("LeaningHub/home.html")
+    student_slugs = ("dzaky", "hadziq", "fiori", "hazel")
+    cbt_stats = {
+        slug: {
+            "published_count": None,
+            "integrated_count": None,
+            "status": "unavailable",
+        }
+        for slug in student_slugs
+    }
+
+    if db.db_enabled():
+        try:
+            with db._conn() as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT child_slug,
+                           COUNT(DISTINCT id) AS published_count,
+                           COUNT(DISTINCT id) FILTER (WHERE answer_keys IS NOT NULL) AS integrated_count
+                    FROM cbt_html_packages
+                    WHERE child_slug IN (%s, %s, %s, %s)
+                      AND published = TRUE
+                    GROUP BY child_slug
+                    """,
+                    student_slugs,
+                )
+                rows = cur.fetchall()
+
+            database_counts = {
+                slug: {"published_count": 0, "integrated_count": 0}
+                for slug in student_slugs
+            }
+            for slug, published_count, integrated_count in rows:
+                if slug in database_counts:
+                    database_counts[slug] = {
+                        "published_count": int(published_count),
+                        "integrated_count": int(integrated_count),
+                    }
+
+            cbt_stats = {}
+            for slug in student_slugs:
+                legacy_packages = LEGACY_CBT_PACKAGES.get(slug, ())
+                published_count = (
+                    len(legacy_packages) + database_counts[slug]["published_count"]
+                )
+                integrated_count = (
+                    sum(bool(package["integrated"]) for package in legacy_packages)
+                    + database_counts[slug]["integrated_count"]
+                )
+                if published_count == 0:
+                    status = "none"
+                elif integrated_count == published_count:
+                    status = "full"
+                elif integrated_count > 0:
+                    status = "partial"
+                else:
+                    status = "not_integrated"
+                cbt_stats[slug] = {
+                    "published_count": published_count,
+                    "integrated_count": integrated_count,
+                    "status": status,
+                }
+        except Exception:
+            app.logger.exception("Gagal memuat ringkasan CBT Learning Hub")
+
+    return render_template("LeaningHub/home.html", cbt_stats=cbt_stats)
 
 
 @app.route("/generasi-berdampak/<slug>/learninghub")
@@ -214,6 +284,7 @@ def learninghub_child(slug):
     if slug not in templates:
         abort(404)
 
+    legacy_cbt_exams = LEGACY_CBT_PACKAGES.get(slug, ())
     cbt_exams = []
     if db.db_enabled():
         try:
@@ -234,7 +305,11 @@ def learninghub_child(slug):
                 ]
         except Exception:
             app.logger.exception("Gagal memuat daftar CBT Learning Hub untuk %s", slug)
-    return render_template(templates[slug], cbt_exams=cbt_exams)
+    return render_template(
+        templates[slug],
+        cbt_exams=cbt_exams,
+        legacy_cbt_exams=legacy_cbt_exams,
+    )
 
 
 @app.route("/generasi-berdampak/hadziq/learninghub/cbt")
@@ -957,16 +1032,9 @@ def _require_admin():
     return None
 
 
-def _require_login():
-    """Kembalikan None bila sudah login; selain itu redirect ke login."""
-    if not session.get("user"):
-        return redirect(url_for("login"))
-    return None
-
-
 @app.route("/admin")
 def admin_home():
-    guard = _require_login()
+    guard = _require_admin()
     if guard:
         return guard
     # Tahan banting: bila tabel belum dibuat (belum pernah /admin/init),
@@ -979,17 +1047,6 @@ def admin_home():
         except Exception as e:
             app.logger.error("admin_home list_children gagal: %s", repr(e))
             children = []
-
-    # Anak (non-admin): langsung ke halaman edit miliknya sendiri.
-    if not is_admin():
-        try:
-            own = db.get_child_slug_by_owner(current_email()) if db.db_enabled() else None
-        except Exception as e:
-            app.logger.error("admin_home owner lookup gagal: %s", repr(e))
-            own = None
-        if own:
-            return redirect(url_for("admin_child", slug=own))
-        abort(403)  # bukan admin & bukan pemilik anak mana pun
 
     # Admin: tampilkan juga daftar kelas & rumah untuk dikelola.
     courses = []

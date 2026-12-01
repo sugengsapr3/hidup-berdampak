@@ -27,6 +27,7 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
 .tag{max-width:100%;font-size:11px;font-weight:700;line-height:1.35;border:1px solid #4a5c74;border-radius:999px;padding:6px 10px;color:#b9cce6;overflow-wrap:anywhere}
 .tag.ready{color:#aeead8;background:#113c35;border-color:#26665a}
 .tag.local{color:#efc995;background:#3a2d20;border-color:#665039}
+.tag.cbt-status-badge{color:#bcd0f0;background:transparent;border-color:#45556d;padding:4px 9px;font-size:12px}
 .card h2{font-size:clamp(17px,1.7vw,20px);line-height:1.35;letter-spacing:-.02em;margin:0 0 12px;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
 .card p{font-size:13px;line-height:1.65;color:#adbed3;margin:0 0 21px;overflow-wrap:anywhere}
 .card-footer{margin-top:auto}
@@ -48,22 +49,23 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
       <h1>Hadziq Dizhwar</h1>
       <p class="lead">Persiapan seleksi sekolah · Tryout CBT, latihan, dan evaluasi hasil belajar.</p>
     </div>
-    <div class="count">📘 {{ 1 + (cbt_exams|length) }} paket CBT tersedia</div>
+    <div class="count">📘 {{ legacy_cbt_exams|length + cbt_exams|length }} paket CBT tersedia</div>
   </div>
   <section aria-labelledby="cbt-heading">
     <h2 class="section-title" id="cbt-heading">Daftar Tryout</h2>
     <div class="cards">
+      {% for legacy_exam in legacy_cbt_exams %}
       <article class="card">
-        <div class="card-top"><span class="tag">Trensains · 50 soal</span></div>
+        <div class="card-top"><span class="tag cbt-status-badge">CBT Aktif · {{ "Nilai terintegrasi" if legacy_exam.integrated else "Nilai belum terintegrasi" }}</span></div>
         <h2>CBT Trensains Muhammadiyah Sragen</h2>
         <p>75 menit · Matematika, IPA, Bahasa Arab, dan Akhlak Islam. Nilai serta pembahasan otomatis.</p>
         <div class="card-footer"><a class="btn" href="/generasi-berdampak/hadziq/learninghub/cbt" aria-label="Mulai CBT Trensains Muhammadiyah Sragen">Mulai CBT <span aria-hidden="true">→</span></a></div>
       </article>
+      {% endfor %}
       {% for exam in cbt_exams %}
       <article class="card">
         <div class="card-top">
-          <span class="tag">CBT Aktif</span>
-          {% if exam.integrated %}<span class="tag ready">Nilai terintegrasi</span>{% else %}<span class="tag local">Nilai belum terintegrasi</span>{% endif %}
+          <span class="tag cbt-status-badge">CBT Aktif · {{ "Nilai terintegrasi" if exam.integrated else "Nilai belum terintegrasi" }}</span>
         </div>
         <h2>{{ exam.title|replace('_',' ') }}</h2>
         <p>Simulasi ujian interaktif untuk Hadziq. Kerjakan soal secara bertahap, lalu lihat hasil dan pembahasannya.</p>
@@ -71,7 +73,6 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
       </article>
       {% endfor %}
     </div>
-    <p class="note">CBT aktif yang diunggah lewat CBT Manager muncul otomatis di sini. Label integrasi menunjukkan apakah nilai telah tersambung ke Parent Dashboard.</p>
   </section>
 </main>
 </body>
