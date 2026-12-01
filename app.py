@@ -1011,13 +1011,6 @@ def _require_admin():
     return None
 
 
-def _require_login():
-    """Kembalikan None bila sudah login; selain itu redirect ke login."""
-    if not session.get("user"):
-        return redirect(url_for("login"))
-    return None
-
-
 @app.route("/admin")
 def admin_home():
     guard = _require_admin()
