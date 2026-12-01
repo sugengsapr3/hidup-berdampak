@@ -199,7 +199,61 @@ def child_profile(slug):
 
 @app.route("/generasi-berdampak/learninghub")
 def learninghub_home():
-    return render_template("LeaningHub/home.html")
+    student_slugs = ("dzaky", "hadziq", "fiori", "hazel")
+    cbt_stats = {
+        slug: {
+            "published_count": None,
+            "integrated_count": None,
+            "status": "unavailable",
+        }
+        for slug in student_slugs
+    }
+
+    if db.db_enabled():
+        try:
+            with db._conn() as conn, conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT child_slug,
+                           COUNT(*) AS published_count,
+                           COUNT(*) FILTER (WHERE answer_keys IS NOT NULL) AS integrated_count
+                    FROM cbt_html_packages
+                    WHERE child_slug IN (%s, %s, %s, %s)
+                      AND published = TRUE
+                    GROUP BY child_slug
+                    """,
+                    student_slugs,
+                )
+                rows = cur.fetchall()
+
+            cbt_stats = {
+                slug: {
+                    "published_count": 0,
+                    "integrated_count": 0,
+                    "status": "none",
+                }
+                for slug in student_slugs
+            }
+            for slug, published_count, integrated_count in rows:
+                published_count = int(published_count)
+                integrated_count = int(integrated_count)
+                if published_count > 0 and integrated_count == published_count:
+                    status = "full"
+                elif integrated_count > 0:
+                    status = "partial"
+                elif published_count > 0:
+                    status = "not_integrated"
+                else:
+                    status = "none"
+                cbt_stats[slug] = {
+                    "published_count": published_count,
+                    "integrated_count": integrated_count,
+                    "status": status,
+                }
+        except Exception:
+            app.logger.exception("Gagal memuat ringkasan CBT Learning Hub")
+
+    return render_template("LeaningHub/home.html", cbt_stats=cbt_stats)
 
 
 @app.route("/generasi-berdampak/<slug>/learninghub")
