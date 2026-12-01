@@ -1020,7 +1020,7 @@ def _require_login():
 
 @app.route("/admin")
 def admin_home():
-    guard = _require_login()
+    guard = _require_admin()
     if guard:
         return guard
     # Tahan banting: bila tabel belum dibuat (belum pernah /admin/init),
@@ -1033,17 +1033,6 @@ def admin_home():
         except Exception as e:
             app.logger.error("admin_home list_children gagal: %s", repr(e))
             children = []
-
-    # Anak (non-admin): langsung ke halaman edit miliknya sendiri.
-    if not is_admin():
-        try:
-            own = db.get_child_slug_by_owner(current_email()) if db.db_enabled() else None
-        except Exception as e:
-            app.logger.error("admin_home owner lookup gagal: %s", repr(e))
-            own = None
-        if own:
-            return redirect(url_for("admin_child", slug=own))
-        abort(403)  # bukan admin & bukan pemilik anak mana pun
 
     # Admin: tampilkan juga daftar kelas & rumah untuk dikelola.
     courses = []
