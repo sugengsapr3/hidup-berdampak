@@ -16,12 +16,9 @@
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(180deg,#0d121c 0%,#101725 100%);color:var(--text)}
 a{color:var(--gold);text-decoration:none}
-header{position:sticky;top:0;z-index:5;border-bottom:1px solid #263247;padding:14px 22px;background:rgba(13,18,28,.95);backdrop-filter:blur(10px)}
-header a{font-weight:800}
-.wrap{max-width:1180px;margin:auto;padding:34px 20px 64px}
+.wrap{max-width:1200px;margin:auto;padding:42px 24px 72px}
 .hero{padding:26px 0 14px}
 .eyebrow{color:var(--gold);text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:800}
-h1{font-size:clamp(34px,5vw,58px);line-height:1.04;margin:10px 0 12px;max-width:900px}
 h2{font-size:24px;margin:0 0 12px}
 h3{font-size:17px;margin:0 0 8px}
 p{color:var(--muted);line-height:1.65}
@@ -85,28 +82,78 @@ td strong{color:#f4f7fb}
   .timeline{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:620px){
-  .wrap{padding:24px 13px 50px}
-  header{padding:13px}
-  h1{font-size:36px}
+  .wrap{padding:26px 16px 52px}
   .kpis{grid-template-columns:repeat(2,1fr)}
   .projects,.timeline{grid-template-columns:1fr}
   .score{font-size:50px}
 }
-.cbt-section .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}.cbt-section .tag{display:inline-block;color:#bcd0f0;border:1px solid #45556d;border-radius:30px;padding:4px 9px;font-size:12px;margin-bottom:12px}.cbt-section .btn{display:inline-block;background:var(--gold);color:#152031;border-radius:9px;padding:12px 16px;font-weight:800;margin-top:12px}
+header{border-bottom:1px solid #28374c;background:#101722}
+.nav{max-width:1200px;margin:auto;padding:17px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:#b6c5da}
+.nav a{color:inherit}
+.nav a:first-child{font-weight:800;letter-spacing:.035em;color:#ffcd66}
+.nav a:hover{text-decoration:underline}
+.intro{display:flex;gap:24px;align-items:end;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #28384d;padding-bottom:28px;margin-bottom:26px}
+.lead{color:#afbed2;line-height:1.6;margin:0;font-size:14px}
+.count{display:inline-flex;align-items:center;gap:8px;color:#ffda94;border:1px solid #4f432e;background:#28251c;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:700}
+.section-title{font-size:16px;letter-spacing:-.01em;margin:0 0 16px;color:#e8eef9}
+.cbt-section .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.cbt-section .card{min-width:0;display:flex;flex-direction:column;min-height:275px;padding:22px;background:linear-gradient(160deg,#1b2638 0%,#151e2c 100%);border:1px solid #344359;border-radius:18px;box-shadow:0 8px 26px #00000014;transition:border-color .2s,transform .2s,box-shadow .2s}
+.cbt-section .card:hover{border-color:#667b97;transform:translateY(-2px);box-shadow:0 12px 30px #0003}
+.cbt-section .card-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.cbt-section .tag{max-width:100%;font-size:11px;font-weight:700;line-height:1.35;border:1px solid #4a5c74;border-radius:999px;padding:6px 10px;color:#b9cce6;overflow-wrap:anywhere}
+.cbt-section .tag.cbt-status-badge{color:#bcd0f0;background:transparent;border-color:#45556d;padding:4px 9px;font-size:12px}
+.cbt-section .card h3{font-size:clamp(17px,1.7vw,20px);line-height:1.35;letter-spacing:-.02em;margin:0 0 12px;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.cbt-section .card-footer{margin-top:auto}
+.cbt-section .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;gap:8px;padding:11px 16px;background:#ffc34f;color:#152031;border-radius:10px;font-weight:800;font-size:13px;transition:background .2s}
+.cbt-section .btn:hover{background:#ffda80}
+a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.intro h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;margin:11px 0 9px}
+.roadmap-link{display:inline-block;margin-top:9px;font-size:13px}
+.roadmap-link:hover{text-decoration:underline}
+@media(max-width:960px){.cbt-section .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.nav{padding:14px 16px}.intro{gap:14px;padding-bottom:21px}.cbt-section .cards{grid-template-columns:minmax(0,1fr);gap:13px}.cbt-section .card{padding:19px;min-height:230px}.cbt-section .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.cbt-section .card,.cbt-section .btn{transition:none}.cbt-section .card:hover{transform:none}}
 </style>
 </head>
 <body>
-<header>
-  <a href="/generasi-berdampak">HIDUP. BERDAMPAK</a>
-  &nbsp; / &nbsp;
-  <a href="/generasi-berdampak/learninghub">Learning Hub</a>
-  &nbsp; / &nbsp; Dzaky
-</header>
+<header><nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a><span aria-hidden="true">/</span><span>Dzaky</span></nav></header>
 
 <main class="wrap">
-  <section class="hero">
-    <div class="eyebrow">Dzaky Albarra · SMA Kelas 10 · Target 2029</div>
-    <h1>China-Ready + Garuda-Ready 2029</h1>
+  <div class="intro">
+    <div>
+      <div class="eyebrow">SMA Kelas 10 · Learning Hub</div>
+      <h1>Dzaky Albarra</h1>
+      <p class="lead">Latihan CBT dan evaluasi hasil belajar.</p>
+      <a class="roadmap-link" href="#roadmap-heading">Lihat roadmap kuliah 2029 <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="count">📘 {{ cbt_exams|length }} paket CBT tersedia</div>
+  </div>
+
+  <section class="cbt-section" aria-labelledby="cbt-heading">
+    <h2 class="section-title" id="cbt-heading">Daftar CBT Dzaky</h2>
+    {% if cbt_exams %}
+    <div class="cards">
+      {% for exam in cbt_exams %}
+      {% set display_title = exam.title|replace('_', ' ') %}
+      <article class="card">
+        <div class="card-top">
+          <span class="tag cbt-status-badge">CBT Aktif · {{ "Nilai terintegrasi" if exam.integrated else "Nilai belum terintegrasi" }}</span>
+        </div>
+        <h3>{{ display_title }}</h3>
+        <div class="card-footer">
+          <a class="btn" href="{{ url_for('cbt_library.view', exam_id=exam.id) }}" aria-label="Mulai CBT {{ display_title }}">Mulai CBT <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="lead">Belum ada paket CBT yang diterbitkan untuk Dzaky.</p>
+    {% endif %}
+  </section>
+
+  <section class="section hero" aria-labelledby="roadmap-heading">
+    <div class="eyebrow">Roadmap Kuliah · Target 2029</div>
+    <h2 id="roadmap-heading">China-Ready + Garuda-Ready 2029</h2>
     <p class="hero-copy">
       Roadmap tiga tahun menuju program <strong>International Business / Economics</strong> di China.
       Fokus utama: akademik kuat, English dan Mandarin, quantitative skills, prestasi, leadership,
@@ -118,10 +165,6 @@ td strong{color:#f4f7fb}
       <span class="pill">🦅 Beasiswa Garuda</span>
       <span class="pill">📈 One Story, One Direction</span>
     </div>
-  </section>
-
-  <section class="section cbt-section" aria-label="Daftar CBT Dzaky">
-    <h2>Daftar CBT Dzaky</h2>{% if cbt_exams %}<div class="cards">{% for exam in cbt_exams %}<article class="card"><span class="tag cbt-status-badge">CBT Aktif · {{ "Nilai terintegrasi" if exam.integrated else "Nilai belum terintegrasi" }}</span><h2>{{ exam.title }}</h2><a class="btn" href="{{ url_for('cbt_library.view', exam_id=exam.id) }}">Mulai CBT</a></article>{% endfor %}</div>{% else %}<div class="card"><h2>Materi dalam persiapan</h2><p>Belum ada ujian yang diterbitkan untuk profil ini. Modul baru akan muncul di sini.</p></div>{% endif %}
   </section>
 
   <section class="grid kpis" aria-label="Target utama">
