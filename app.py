@@ -43,6 +43,10 @@ app.register_blueprint(question_generator_bp)
 # Per-child material catalog (Matematika): upload -> chapter detection -> admin confirmation.
 from material_catalog import bp as material_catalog_bp
 app.register_blueprint(material_catalog_bp)
+
+# Family membership is isolated and unavailable unless explicitly enabled in QAS.
+from family_membership import bp as family_membership_bp
+app.register_blueprint(family_membership_bp)
 # Secret key dari environment (fallback untuk dev lokal saja).
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-ganti-di-produksi")
 
@@ -1296,3 +1300,4 @@ def not_found(e):
 
 if __name__ == "__main__":
     app.run(debug=True)
+

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0d2b25">
+  <title>Learning Hub Keluarga | Hidup Berdampak</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/family.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ url_for('.landing') }}">HIDUP<span>.</span> BERDAMPAK</a>
+  {% if identity %}
+    <form action="{{ url_for('.logout') }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="plain">Keluar</button>
+    </form>
+  {% endif %}
+</header>
+<main>
+  <div class="qa">QAS · Uji coba internal — gunakan data dummy, belum menerima pembayaran.</div>
+  {% for message in get_flashed_messages() %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+  {% if screen == 'landing' %}
+    <section class="hero">
+      <div class="hero-content">
+        <p class="eyebrow">Learning Hub Keluarga</p>
+        <h1>Satu keluarga.<br>Satu akun.<br><span>Banyak kesempatan.</span></h1>
+        <p>Kenalkan satu ruang belajar untuk seluruh anak dalam keluarga, dari PAUD hingga SMA.</p>
+        <a href="{{ url_for('.google_login') }}" class="button">Masuk dengan Google</a>
+      </div>
+      <aside class="price">
+        <p>One Family, One Membership</p>
+        <strong>Rp10.000</strong>
+        <p>per keluarga / tahun</p>
+        <hr>
+        <ul><li>Profil untuk seluruh anak dalam keluarga</li><li>Satu dashboard orang tua</li><li>Rencana akses seluruh CBT Learning Hub</li></ul>
+        <small>Pembayaran dan akses CBT belum aktif pada tahap ini.</small>
+      </aside>
+    </section>
+  {% elif screen == 'register' %}
+    <section class="form-card">
+      <p class="eyebrow">Registrasi orang tua / wali</p>
+      <h1>Buat akun keluarga</h1>
+      <p class="muted">Masuk sebagai {{ identity.email }}</p>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="parent_name">Nama orang tua / wali</label>
+        <input id="parent_name" name="parent_name" value="{{ identity.name }}" required minlength="2" maxlength="80" autocomplete="name">
+        <label class="check"><input type="checkbox" name="consent" value="yes" required> Saya adalah orang tua/wali yang berwenang dan setuju untuk menggunakan data dummy pada pengujian QAS ini. Data profil hanya digunakan untuk pengujian registrasi dan dashboard keluarga.</label>
+        <button class="button wide" type="submit">Buat akun keluarga</button>
+      </form>
+    </section>
+  {% elif screen == 'dashboard' %}
+    <section class="dash-header">
+      <div><p class="eyebrow">Dashboard orang tua</p><h1>Selamat datang, {{ family.parent_name }}</h1><p>Kelola profil belajar seluruh anak dalam satu akun.</p></div>
+      <div class="membership"><span>STATUS MEMBERSHIP</span><strong>Belum aktif</strong><small>Rp10.000 / tahun · pembayaran belum tersedia</small></div>
+    </section>
+    <section class="profiles">
+      <div class="section-title"><h2>Profil anak</h2><span>{{ students|length }} profil</span></div>
+      <div class="grid">
+        {% for student in students %}
+        <article class="student">
+          <div class="student-top"><div class="avatar" aria-hidden="true">{{ student.display_name[:1]|upper }}</div><div><h3>{{ student.display_name }}</h3><p>{{ grades[student.grade_code] }}</p></div></div>
+          <form action="{{ url_for('.update_student', student_id=student.id) }}" method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label for="name-{{ student.id }}">Nama panggilan</label>
+            <input id="name-{{ student.id }}" name="name" value="{{ student.display_name }}" required maxlength="60">
+            <label for="grade-{{ student.id }}">Jenjang</label>
+            <select id="grade-{{ student.id }}" name="grade" required>{% for value, label in grades.items() %}<option value="{{ value }}"{% if value == student.grade_code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            <button class="button secondary wide" type="submit">Simpan perubahan</button>
+          </form>
+          <details><summary>Hapus profil</summary><form action="{{ url_for('.delete_student', student_id=student.id) }}" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="check"><input type="checkbox" name="confirm" value="yes" required> Saya ingin menghapus profil ini.</label><button class="danger" type="submit">Hapus</button></form></details>
+        </article>
+        {% endfor %}
+        <article class="student add-card">
+          <h3>Tambah profil anak</h3><p class="muted">Tidak ada biaya tambahan per anak.</p>
+          <form action="{{ url_for('.add_student') }}" method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label for="new-name">Nama panggilan</label>
+            <input id="new-name" name="name" required maxlength="60" placeholder="Contoh: Anak 1">
+            <label for="new-grade">Jenjang</label>
+            <select id="new-grade" name="grade" required><option value="">Pilih jenjang</option>{% for value, label in grades.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+            <button class="button wide" type="submit">Tambah profil</button>
+          </form>
+        </article>
+      </div>
+    </section>
+  {% else %}
+    <section class="form-card">
+      <h1>Layanan QAS belum siap</h1>
+      <p>Konfigurasi database atau login Google perlu diperiksa. Silakan kembali setelah administrator menyelesaikan pengaturan.</p>
+      <a class="button" href="{{ url_for('.landing') }}">Kembali</a>
+    </section>
+  {% endif %}
+</main>
+<footer>HIDUP BERDAMPAK · Pendidikan untuk Semua</footer>
+</body>
+</html>
