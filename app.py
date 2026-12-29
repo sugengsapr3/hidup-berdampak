@@ -217,6 +217,8 @@ def learninghub_home():
 
     if db.db_enabled():
         try:
+            from cbt_library import _table
+            _table()
             with db._conn() as conn, conn.cursor() as cur:
                 cur.execute(
                     """

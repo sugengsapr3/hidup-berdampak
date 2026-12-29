@@ -16,7 +16,7 @@ header small{color:#bfcee6} .back-link{margin-left:auto;display:inline-block;pad
 <script>
 const frame=document.getElementById('cbt-frame');
 const notice=document.getElementById('notice');
-const token={{ token|tojson }};
+let token={{ token|tojson }};
 const api={{ url_for('cbt_library.result',exam_id=exam_id)|tojson }};
 let inFlight=false;
 const track={{ track_session|default(false)|tojson }};
@@ -29,7 +29,7 @@ async function activity(action){
   const response=await fetch(activityApi,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action})});
   if(!response.ok)throw new Error('Status sesi belum tercatat');
   const result=await response.json();
-  if(result.active)registered=true;
+  if(result.active){registered=true;if(result.token)token=result.token;}
   else {active=false;clearInterval(heartbeat);}
  }catch(error){console.warn('CBT session:',error.message);}
  finally{registering=false;}
@@ -46,7 +46,41 @@ if(track){
  document.addEventListener('visibilitychange',()=>{if(active&&!document.hidden)activity(registered?'heartbeat':'start')});
 }
 function status(message){notice.style.display='block';notice.textContent=message;}
+const satBridge={{ sat_bridge|default(false)|tojson }};
+const satStorageKey='hb-sat-exam:'+{{ exam_id|string|tojson }};
+function validSatState(raw){
+ if(typeof raw!=='string'||raw.length>65536)return false;
+ try{
+  const state=JSON.parse(raw);
+  return typeof state.attempt_id==='string'&&Array.isArray(state.levels)&&state.levels.length===5
+   &&state.levels.every(v=>v&&Array.isArray(v.answers)&&v.answers.length===40
+    &&v.answers.every(a=>a===null||(Number.isInteger(a)&&a>=0&&a<4))
+    &&Array.isArray(v.flags)&&v.flags.length===40&&v.flags.every(f=>typeof f==='boolean')
+    &&['new','active','finished'].includes(v.phase)&&Number.isInteger(v.cur)&&v.cur>=0&&v.cur<40
+    &&Array.isArray(v.remHistory));
+ }catch(_){return false;}
+}
+function satStateMessage(event){
+ if(!satBridge||event.source!==frame.contentWindow||!event.data)return false;
+ const data=event.data;
+ if(data.type==='hb-sat-state-load-v1'){
+  try{
+   const saved=localStorage.getItem(satStorageKey);
+   if(saved!==null&&!validSatState(saved))throw new Error('Invalid saved progress');
+   frame.contentWindow.postMessage({type:'hb-sat-state-load-v1',ok:true,state:saved},'*');
+  }catch(_){frame.contentWindow.postMessage({type:'hb-sat-state-load-v1',ok:false},'*');}
+  return true;
+ }
+ if(data.type==='hb-sat-state-save-v1'){
+  let ok=false;
+  try{if(validSatState(data.state)){localStorage.setItem(satStorageKey,data.state);ok=true;}}catch(_){}
+  frame.contentWindow.postMessage({type:'hb-sat-state-saved-v1',ok},'*');
+  return true;
+ }
+ return false;
+}
 window.addEventListener('message',async function(event){
+ if(satStateMessage(event))return;
  if(event.source!==frame.contentWindow||!event.data||event.data.type!=='hb-cbt-submit-v1'||inFlight)return;
  const data=event.data;
  if(!Array.isArray(data.answers)||data.answers.length>200)return;
@@ -58,7 +92,7 @@ window.addEventListener('message',async function(event){
   active=false;clearInterval(heartbeat);
   if(track)document.getElementById('new-session').hidden=false;
   status('Nilai '+result.score+'/100 berhasil tercatat di Parent Learning Dashboard.');
-  frame.contentWindow.postMessage({type:'hb-cbt-result-v1',score:result.score,correct_count:result.correct_count,total_questions:result.total_questions},'*');
+  frame.contentWindow.postMessage({type:'hb-cbt-result-v1',score:result.score,correct_count:result.correct_count,total_questions:result.total_questions,attempt_id:data.attempt_id},'*');
  }catch(error){status('Nilai belum tersimpan: '+error.message+'. Jangan hapus progres ujian.');}
  finally{inFlight=false;}
 });
