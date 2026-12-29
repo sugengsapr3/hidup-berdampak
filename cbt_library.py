@@ -29,7 +29,17 @@ def _manifest(html):
             return None
         if any(key not in ("A", "B", "C", "D", "E") for key in keys):
             return None
-        return {"answer_keys": keys, "subject": str(value.get("subject", "CBT"))[:100]}
+        manifest = {"answer_keys": keys, "subject": str(value.get("subject", "CBT"))[:100]}
+        from cbt_subjects import SUBJECT_ORDER
+        from learning_subjects import CORE_SUBJECTS
+        from cbt_difficulty import LEVELS
+        for field, allowed in (("question_subjects", (*SUBJECT_ORDER, *CORE_SUBJECTS)),
+                               ("question_levels", LEVELS)):
+            labels = value.get(field)
+            if (isinstance(labels, list) and len(labels) == len(keys)
+                    and all(isinstance(label, str) and label in allowed for label in labels)):
+                manifest[field] = labels
+        return manifest
     except (ValueError, TypeError, AttributeError):
         return None
 

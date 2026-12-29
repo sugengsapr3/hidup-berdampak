@@ -5,6 +5,7 @@ from flask import current_app, request
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 from db import _conn
 from cbt_difficulty import insert_scores
+from cbt_subjects import insert_subject_scores
 
 
 def signer():
@@ -59,6 +60,7 @@ def save_result(exam_id, is_admin):
         if inserted:
             # Never trust scores or difficulty assignments submitted by a browser.
             insert_scores(cur, inserted_row[0], manifest, answers)
+            insert_subject_scores(cur, inserted_row[0], manifest, answers)
         conn.commit()
     return {"status": "saved" if inserted else "already_received",
             "score": score, "correct_count": correct,

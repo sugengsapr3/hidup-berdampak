@@ -20,3 +20,11 @@ Status: **rancangan integrasi, belum aktif**.
 4. Baru buat pull request ke `main`, setelah pengujian dan pemeriksaan keamanan.
 
 Jangan klaim nilai CBT HTML baru sudah otomatis tersimpan sebelum langkah 1–3 selesai dan diuji.
+
+
+## Metadata analitik (opsional)
+- `subject`: satu mata pelajaran, atau mata pelajaran dan bab eksplisit, misalnya `Matematika - SPLDV`.
+- `question_subjects`: daftar mata pelajaran untuk tiap nomor, jumlah sama dengan `answer_keys`. Gunakan label yang tersedia di Learning Hub (misalnya Matematika, IPA, Bahasa Inggris).
+- `question_levels`: daftar Mudah, Sedang, atau Sulit untuk tiap nomor, jumlah sama dengan `answer_keys`.
+- Rincian dihitung oleh server dari jawaban aktual pada pengiriman berikutnya; riwayat yang hanya memiliki nilai total tidak dipecah secara retrospektif.
+- Dashboard memakai hasil terakhir per judul paket dan subject; pembobot nilai mapel berdasarkan jumlah soal. Target internal 75/100; progres = persentase mapel yang terukur dan memenuhi target, bukan penyelesaian kurikulum. Hasil paket campuran tanpa rincian tidak dihitung sebagai nilai masing-masing mapel.

@@ -347,7 +347,10 @@ def delete_learning_test_result(result_id):
     except Exception:
         app.logger.exception("Gagal menghapus hasil ujian dari dashboard")
         flash("Gagal menghapus hasil ujian. Coba lagi.", "error")
-    return redirect(url_for("parent_learning_dashboard"), code=303)
+    selected = request.form.get("child", "dzaky")
+    if selected not in ("dzaky", "hadziq", "fiori", "hazel"):
+        selected = "dzaky"
+    return redirect(url_for("parent_learning_dashboard", child=selected), code=303)
 
 
 # =====================================================
@@ -372,6 +375,11 @@ def parent_learning_dashboard():
         for c in children
     }
 
+    from learning_analytics import build_dashboard, fetch_dashboard
+    selected = request.args.get("child", "dzaky")
+    if selected not in stats:
+        selected = "dzaky"
+    analytics = build_dashboard([], [], selected)
     attempts = []
     level_analysis = None
     database_message = ""
@@ -403,9 +411,10 @@ def parent_learning_dashboard():
                            score, correct_count,
                            total_questions, submitted_at
                     FROM learning_results
-                    ORDER BY submitted_at DESC
+                    WHERE child_slug = %s
+                    ORDER BY submitted_at DESC NULLS LAST, id DESC
                     LIMIT 100
-                """)
+                """, (selected,))
 
                 columns = [
                     "id", "child_slug", "quiz_title", "subject",
@@ -418,53 +427,57 @@ def parent_learning_dashboard():
                     for row in cur.fetchall()
                 ]
 
-                # Only attempts submitted after server-side level scoring have
-                # a trustworthy difficulty breakdown. Never fabricate older data.
-                from cbt_difficulty import ensure_table, recommendation
-                ensure_table(cur)
-                cur.execute("""
-                    SELECT r.id, r.quiz_title, r.submitted_at,
-                           d.difficulty, d.correct_count, d.total_questions
-                    FROM learning_results r
-                    JOIN cbt_difficulty_scores d ON d.result_id = r.id
-                    WHERE r.id = (
-                        SELECT r2.id FROM learning_results r2
-                        WHERE r2.child_slug = %s
-                          AND EXISTS (
-                            SELECT 1 FROM cbt_difficulty_scores s
-                            WHERE s.result_id = r2.id
-                          )
-                        ORDER BY r2.submitted_at DESC, r2.id DESC LIMIT 1
-                    )
-                    ORDER BY CASE d.difficulty
-                        WHEN 'Mudah' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END
-                """, ("hadziq",))
-                breakdown = cur.fetchall()
-                if breakdown:
-                    levels = []
-                    from cbt_difficulty import PASSING_GRADE
-                    for _, _, _, difficulty, correct_count, total_questions in breakdown:
-                        percent = round(correct_count * 100 / total_questions, 1)
-                        levels.append({
-                            "level": difficulty, "correct": correct_count,
-                            "total": total_questions, "percent": percent,
-                            "remedial": recommendation(difficulty, percent),
-                            "needs_practice": percent < PASSING_GRADE,
-                        })
-                    level_analysis = {
-                        "result_id": breakdown[0][0],
-                        "title": breakdown[0][1],
-                        "date": breakdown[0][2],
-                        "passing_grade": PASSING_GRADE,
-                        "levels": levels,
-                        "needs_remedial": any(l["needs_practice"] for l in levels),
-                    }
-                    cur.execute(
-                        "SELECT id FROM question_bank_drafts WHERE remedial_source_result_id=%s",
-                        (breakdown[0][0],),
-                    )
-                    found_draft = cur.fetchone()
-                    level_analysis["remedial_draft_id"] = found_draft[0] if found_draft else None
+                analytics = fetch_dashboard(cur, selected)
+
+                if selected == "hadziq":
+                    # Only attempts submitted after server-side level scoring have
+                    # a trustworthy difficulty breakdown. Never fabricate older data.
+                    from cbt_difficulty import ensure_table, recommendation
+                    ensure_table(cur)
+                    cur.execute("""
+                        SELECT r.id, r.quiz_title, r.submitted_at,
+                               d.difficulty, d.correct_count, d.total_questions
+                        FROM learning_results r
+                        JOIN cbt_difficulty_scores d ON d.result_id = r.id
+                        WHERE r.id = (
+                            SELECT r2.id FROM learning_results r2
+                            WHERE r2.child_slug = %s
+                              AND r2.subject = 'Matematika - SPLDV'
+                              AND EXISTS (
+                                SELECT 1 FROM cbt_difficulty_scores s
+                                WHERE s.result_id = r2.id
+                              )
+                            ORDER BY r2.submitted_at DESC, r2.id DESC LIMIT 1
+                        )
+                        ORDER BY CASE d.difficulty
+                            WHEN 'Mudah' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END
+                    """, ("hadziq",))
+                    breakdown = cur.fetchall()
+                    if breakdown:
+                        levels = []
+                        from cbt_difficulty import PASSING_GRADE
+                        for _, _, _, difficulty, correct_count, total_questions in breakdown:
+                            percent = round(correct_count * 100 / total_questions, 1)
+                            levels.append({
+                                "level": difficulty, "correct": correct_count,
+                                "total": total_questions, "percent": percent,
+                                "remedial": recommendation(difficulty, percent),
+                                "needs_practice": percent < PASSING_GRADE,
+                            })
+                        level_analysis = {
+                            "result_id": breakdown[0][0],
+                            "title": breakdown[0][1],
+                            "date": breakdown[0][2],
+                            "passing_grade": PASSING_GRADE,
+                            "levels": levels,
+                            "needs_remedial": any(l["needs_practice"] for l in levels),
+                        }
+                        cur.execute(
+                            "SELECT id FROM question_bank_drafts WHERE remedial_source_result_id=%s",
+                            (breakdown[0][0],),
+                        )
+                        found_draft = cur.fetchone()
+                        level_analysis["remedial_draft_id"] = found_draft[0] if found_draft else None
 
         except Exception:
             app.logger.exception("Learning Dashboard DB error")
@@ -477,6 +490,8 @@ def parent_learning_dashboard():
         "LeaningHub/dashboard.html",
         children=children,
         stats=stats,
+        selected=selected,
+        analytics=analytics,
         attempts=attempts,
         level_analysis=level_analysis,
         remedial_csrf_token=__import__("question_generator", fromlist=["_token"])._token(),
