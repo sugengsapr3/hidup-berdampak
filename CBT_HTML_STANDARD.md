@@ -28,3 +28,6 @@ Jangan klaim nilai CBT HTML baru sudah otomatis tersimpan sebelum langkah 1–3 
 - `question_levels`: daftar Mudah, Sedang, atau Sulit untuk tiap nomor, jumlah sama dengan `answer_keys`.
 - Rincian dihitung oleh server dari jawaban aktual pada pengiriman berikutnya; riwayat yang hanya memiliki nilai total tidak dipecah secara retrospektif.
 - Dashboard memakai hasil terakhir per judul paket dan subject; pembobot nilai mapel berdasarkan jumlah soal. Target internal 75/100; progres = persentase mapel yang terukur dan memenuhi target, bukan penyelesaian kurikulum. Hasil paket campuran tanpa rincian tidak dihitung sebagai nilai masing-masing mapel.
+
+- `Bahasa Arab` diterima sebagai label `question_subjects`. Paket gabungan Trensains dapat menggunakan `subject: "Matematika, IPA, Bahasa Arab"` dan label sah untuk setiap nomor sehingga nilai total dan ketiga mapel dihitung server.
+- Tombol migrasi lama hanya muncul untuk HTML Ibad Arrahman dengan sidik jari dan titik patch terverifikasi; file baru tanpa manifest tetap tidak terintegrasi.

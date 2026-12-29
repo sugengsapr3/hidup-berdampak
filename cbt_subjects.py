@@ -15,6 +15,8 @@ SUBJECT_CODES = {
     "T": "Psikotes",
 }
 SUBJECT_ORDER = list(SUBJECT_CODES.values())
+# Analytical metadata can also represent verified language examinations.
+ALLOWED_QUESTION_SUBJECTS = (*SUBJECT_ORDER, *CORE_SUBJECTS, "Bahasa Arab")
 KNOWN_PATTERNS = {
     "Dasar": "P"*15 + "I"*15 + "M"*20 + "S"*20 + "E"*20 + "T"*10,
     "Bertahap": "PPPPPPPPIIIIIIIIMMMMMMMMMMSSSSSSSSSSEEEEEEEEEETTTTPPPPIIIIMMMMMMSSSSSSEEEEEETTTTPPPIIIMMMMSSSSEEEETT",
@@ -34,7 +36,7 @@ def get_subjects(manifest):
         return None
     declared = manifest.get("question_subjects")
     if (isinstance(declared, list) and len(declared) == len(keys)
-            and all(isinstance(x, str) and x in (*SUBJECT_ORDER, *CORE_SUBJECTS) for x in declared)):
+            and all(isinstance(x, str) and x in ALLOWED_QUESTION_SUBJECTS for x in declared)):
         return declared
     return KNOWN_SUBJECTS.get("".join(keys))
 
