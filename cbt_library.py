@@ -13,6 +13,7 @@ from cbt_live import touch_session
 from itsdangerous import BadSignature
 from cbt_legacy_bridge import upgrade as upgrade_legacy_cbt, can_upgrade
 from cbt_manifest import parse_manifest as _manifest
+from cbt_sat_bridge import repair_known_sat_packages, upgrade_sat
 
 bp = Blueprint("cbt_library", __name__, url_prefix="/generasi-berdampak/learninghub")
 
@@ -33,6 +34,7 @@ def _table():
             )
         """)
         cur.execute("ALTER TABLE cbt_html_packages ADD COLUMN IF NOT EXISTS answer_keys JSONB")
+        repair_known_sat_packages(cur)
         conn.commit()
 
 def _admin():
@@ -121,7 +123,11 @@ def manager():
                     if not re.search(r"<html\b|<!doctype\s+html", html, re.I):
                         error = "File tidak tampak seperti dokumen HTML lengkap."
                     else:
-                        manifest = _manifest(html)
+                        converted = upgrade_sat(html, slug)
+                        if converted is not None:
+                            html, manifest = converted
+                        else:
+                            manifest = _manifest(html)
                         with _conn() as conn, conn.cursor() as cur:
                             cur.execute("INSERT INTO cbt_html_packages (id,title,child_slug,html_content,answer_keys) VALUES (%s,%s,%s,%s,%s)",
                                         (uuid.uuid4(), title, slug, html, json.dumps(manifest) if manifest else None))
@@ -188,7 +194,9 @@ def view(exam_id):
         abort(503)
     _table()
     with _conn() as conn, conn.cursor() as cur:
-        cur.execute("SELECT title, child_slug, published, answer_keys IS NOT NULL FROM cbt_html_packages WHERE id=%s", (exam_id,))
+        cur.execute("""SELECT title, child_slug, published, answer_keys IS NOT NULL,
+                              COALESCE(answer_keys->>'sat_bridge' = 'true', FALSE)
+                       FROM cbt_html_packages WHERE id=%s""", (exam_id,))
         exam = cur.fetchone()
     if not exam or (not exam[2] and not _admin()):
         abort(404)
@@ -198,6 +206,7 @@ def view(exam_id):
         exam_id=exam_id, integrated=exam[3],
         token=signer().dumps({"exam": str(exam_id), "session": str(uuid.uuid4())}),
         track_session=bool(exam[2] and exam[3]),
+        sat_bridge=bool(exam[4]),
     ))
     resp.headers["Cache-Control"] = "private, no-store"
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -224,7 +233,7 @@ def session_activity(exam_id):
         if not row:
             return {"error": "Ujian tidak tersedia"}, 404
         active = touch_session(cur, row[0], str(exam_id), session_id, payload["action"])
-    return {"active": active}, 200
+    return {"active": active, "token": signer().dumps(ticket) if active else None}, 200
 
 @bp.post("/cbt/<uuid:exam_id>/result")
 def result(exam_id):
