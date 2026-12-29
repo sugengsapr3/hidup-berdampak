@@ -6,6 +6,7 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature
 from db import _conn
 from cbt_difficulty import insert_scores
 from cbt_subjects import insert_subject_scores
+from cbt_progress import ensure_exam_reference
 
 
 def signer():
@@ -46,14 +47,15 @@ def save_result(exam_id, is_admin):
             return {"error": "Pilihan jawaban tidak valid"}, 400
         correct = sum(a == k for a, k in zip(answers, keys))
         score = round(correct * 100 / len(keys), 2)
+        ensure_exam_reference(cur)
         cur.execute(
             """INSERT INTO learning_results
-               (attempt_id,child_slug,quiz_title,subject,score,correct_count,total_questions)
-               VALUES (%s,%s,%s,%s,%s,%s,%s)
+               (attempt_id,child_slug,quiz_title,subject,score,correct_count,total_questions,exam_id)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
                ON CONFLICT (attempt_id) DO NOTHING
                RETURNING id""",
             (attempt_id, child, title, manifest.get("subject", "CBT"),
-             score, correct, len(keys)),
+             score, correct, len(keys), exam_id),
         )
         inserted_row = cur.fetchone()
         inserted = inserted_row is not None

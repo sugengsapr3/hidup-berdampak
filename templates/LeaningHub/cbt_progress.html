@@ -1,0 +1,30 @@
+{% macro status_badge(package, visible, available) -%}
+{% if visible %}
+  {% if available and package.progress is defined %}
+    {% set p = package.progress %}
+    <div class="cbt-progress cbt-progress--{{ p.kind }}">
+      <span class="cbt-progress-label">{% if p.kind in ('passed','passed_total') %}✓ {% elif p.kind == 'remedial' %}↻ {% elif p.kind == 'new' %}○ {% endif %}{{ p.label }}</span>
+      {% if p.score is defined %}
+        <span class="cbt-progress-score">Nilai terakhir: <strong>{{ '%g'|format(p.score) }}/100</strong> · {{ p.correct }}/{{ p.total }} benar</span>
+      {% endif %}
+      {% if p.kind == 'passed_total' %}<small>Rincian mapel/level belum cukup untuk memastikan semua kompetensi.</small>{% endif %}
+      {% if p.historical %}<small>Riwayat lama cocok dengan judul dan jumlah soal.</small>{% endif %}
+    </div>
+  {% elif not available %}
+    <div class="cbt-progress cbt-progress--unknown"><span class="cbt-progress-label">Status pengerjaan belum tersedia</span></div>
+  {% endif %}
+{% endif %}
+{%- endmacro %}
+{% macro action_label(package, visible, available) -%}
+{%- if visible and available and package.progress is defined and package.progress.kind == 'remedial' -%}
+Latihan ulang
+{%- elif visible and available and package.progress is defined and package.progress.kind in ('passed','passed_total') -%}
+Ulangi CBT
+{%- else -%}
+Mulai CBT
+{%- endif -%}
+{%- endmacro %}
+{% macro privacy_hint(visible, available) -%}
+{% if not visible %}<p class="cbt-progress-hint"><a href="/login">Login admin</a> untuk melihat status pengerjaan dan nilai.</p>
+{% elif not available %}<p class="cbt-progress-hint" role="status">Status hasil belum dapat dimuat. Daftar CBT tetap dapat digunakan.</p>{% endif %}
+{%- endmacro %}
