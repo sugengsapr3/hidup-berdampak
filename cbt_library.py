@@ -9,6 +9,8 @@ from flask import Blueprint, abort, current_app, make_response, redirect, render
 
 from db import _conn, db_enabled
 from cbt_result_handler import signer, save_result
+from cbt_live import touch_session
+from itsdangerous import BadSignature
 from cbt_legacy_bridge import upgrade as upgrade_legacy_cbt, can_upgrade
 from cbt_manifest import parse_manifest as _manifest
 
@@ -194,12 +196,35 @@ def view(exam_id):
         "LeaningHub/cbt_shell.html",
         title=exam[0], child=CHILDREN.get(exam[1], exam[1]),
         exam_id=exam_id, integrated=exam[3],
-        token=signer().dumps({"exam": str(exam_id)}),
+        token=signer().dumps({"exam": str(exam_id), "session": str(uuid.uuid4())}),
+        track_session=bool(exam[2] and exam[3]),
     ))
     resp.headers["Cache-Control"] = "private, no-store"
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     return resp
 
+
+@bp.post("/cbt/<uuid:exam_id>/session")
+def session_activity(exam_id):
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or payload.get("action") not in ("start", "heartbeat"):
+        return {"error": "Aktivitas tidak valid"}, 400
+    try:
+        ticket = signer().loads(str(payload.get("token", "")), max_age=14400)
+        if ticket.get("exam") != str(exam_id):
+            raise ValueError("Wrong exam")
+        session_id = uuid.UUID(ticket["session"])
+    except (BadSignature, ValueError, TypeError, KeyError, AttributeError):
+        return {"error": "Sesi tidak valid"}, 403
+    if not db_enabled():
+        return {"error": "Database tidak tersedia"}, 503
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT child_slug FROM cbt_html_packages WHERE id=%s AND published AND answer_keys IS NOT NULL", (exam_id,))
+        row = cur.fetchone()
+        if not row:
+            return {"error": "Ujian tidak tersedia"}, 404
+        active = touch_session(cur, row[0], str(exam_id), session_id, payload["action"])
+    return {"active": active}, 200
 
 @bp.post("/cbt/<uuid:exam_id>/result")
 def result(exam_id):

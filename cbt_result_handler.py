@@ -7,6 +7,7 @@ from db import _conn
 from cbt_difficulty import insert_scores
 from cbt_subjects import insert_subject_scores
 from cbt_progress import ensure_exam_reference
+from cbt_live import finish_session
 
 
 def signer():
@@ -63,6 +64,13 @@ def save_result(exam_id, is_admin):
             # Never trust scores or difficulty assignments submitted by a browser.
             insert_scores(cur, inserted_row[0], manifest, answers)
             insert_subject_scores(cur, inserted_row[0], manifest, answers)
+        if ticket.get("session"):
+            # Do not block saving an exam if the optional session tracker fails.
+            try:
+                with conn.transaction():
+                    finish_session(cur, child, str(exam_id), uuid.UUID(ticket["session"]))
+            except Exception:
+                current_app.logger.exception("Could not close CBT session")
         conn.commit()
     return {"status": "saved" if inserted else "already_received",
             "score": score, "correct_count": correct,

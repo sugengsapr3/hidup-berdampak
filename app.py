@@ -535,6 +535,27 @@ def parent_learning_dashboard():
 # ==========================================
 # API HASIL CBT HADZIQ - LEARNING HUB
 # ==========================================
+@app.post("/api/learninghub/hadziq/session")
+def hadziq_cbt_session():
+    import hmac
+    from cbt_live import touch_session, LEGACY_KEY
+    expected = os.environ.get("HADZIQ_CBT_PIN", "")
+    supplied = request.headers.get("X-CBT-PIN", "")
+    if not is_admin() and not (expected and hmac.compare_digest(supplied, expected)):
+        return {"error": "PIN peserta tidak valid."}, 403
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("action") not in ("start", "heartbeat"):
+        return {"error": "Aktivitas tidak valid."}, 400
+    try:
+        session_id = uuid.UUID(str(data.get("attempt_id")))
+    except (ValueError, TypeError, AttributeError):
+        return {"error": "ID sesi tidak valid."}, 400
+    if not db.db_enabled():
+        return {"error": "Database belum aktif."}, 503
+    with db._conn() as conn, conn.cursor() as cur:
+        active = touch_session(cur, "hadziq", LEGACY_KEY, session_id, data["action"])
+    return {"active": active}, 200
+
 @app.route("/api/learninghub/hadziq/results", methods=["POST"])
 def save_hadziq_cbt_result():
     
@@ -626,7 +647,13 @@ def save_hadziq_cbt_result():
                         correct,
                         total_questions
                     ))
-  
+                    try:
+                        from cbt_live import finish_session, LEGACY_KEY
+                        with conn.transaction():
+                            finish_session(cur, "hadziq", LEGACY_KEY, attempt_id)
+                    except Exception:
+                        app.logger.exception("Gagal menutup sesi CBT Hadziq")
+
             conn.commit()
     except Exception:
         app.logger.exception("Gagal menyimpan hasil CBT Hadziq")
