@@ -9,39 +9,13 @@ from flask import Blueprint, abort, current_app, make_response, redirect, render
 
 from db import _conn, db_enabled
 from cbt_result_handler import signer, save_result
-from cbt_legacy_bridge import upgrade as upgrade_legacy_cbt
+from cbt_legacy_bridge import upgrade as upgrade_legacy_cbt, can_upgrade
+from cbt_manifest import parse_manifest as _manifest
 
 bp = Blueprint("cbt_library", __name__, url_prefix="/generasi-berdampak/learninghub")
 
 CHILDREN = {"dzaky": "Dzaky", "hadziq": "Hadziq", "fiori": "Fiori", "hazel": "Hazel"}
 MAX_HTML_BYTES = 350_000
-
-def _manifest(html):
-    # Manifest is an exact marker emitted by the standard ChatGPT CBT template.
-    marker = '<script id="hb-cbt-manifest" type="application/json">'
-    if marker not in html or '</script>' not in html.split(marker, 1)[1]:
-        return None
-    raw = html.split(marker, 1)[1].split('</script>', 1)[0]
-    try:
-        value = json.loads(raw)
-        keys = value.get("answer_keys")
-        if not isinstance(keys, list) or not (1 <= len(keys) <= 200):
-            return None
-        if any(key not in ("A", "B", "C", "D", "E") for key in keys):
-            return None
-        manifest = {"answer_keys": keys, "subject": str(value.get("subject", "CBT"))[:100]}
-        from cbt_subjects import SUBJECT_ORDER
-        from learning_subjects import CORE_SUBJECTS
-        from cbt_difficulty import LEVELS
-        for field, allowed in (("question_subjects", (*SUBJECT_ORDER, *CORE_SUBJECTS)),
-                               ("question_levels", LEVELS)):
-            labels = value.get(field)
-            if (isinstance(labels, list) and len(labels) == len(keys)
-                    and all(isinstance(label, str) and label in allowed for label in labels)):
-                manifest[field] = labels
-        return manifest
-    except (ValueError, TypeError, AttributeError):
-        return None
 
 def _table():
     with _conn() as conn, conn.cursor() as cur:
@@ -95,10 +69,10 @@ MANAGER = """
 <p><a href="{{url_for('cbt_library.view',exam_id=item.id)}}" target="_blank" rel="noopener">Pratinjau CBT</a>{% if item.published %} · <a href="{{url_for('cbt_library.view',exam_id=item.id)}}">Link siswa</a>{% endif %}</p>
 <form method="post" action="{{url_for('cbt_library.toggle',exam_id=item.id)}}" style="padding:0;border:0;background:none;margin:0">
 <input type="hidden" name="csrf" value="{{csrf}}"><button type="submit">{{"Nonaktifkan" if item.published else "Publish CBT"}}</button></form>
-{% if not item.integrated and item.child_slug == "hadziq" %}
+{% if item.can_integrate %}
 <form method="post" action="{{url_for('cbt_library.integrate',exam_id=item.id)}}" style="padding:0;border:0;background:none;margin:8px 0 0">
-<input type="hidden" name="csrf" value="{{csrf}}"><button type="submit">Integrasikan Nilai</button>
-</form>{% endif %}
+<input type="hidden" name="csrf" value="{{csrf}}"><button type="submit">Integrasikan Nilai (Ibad Arrahman lama)</button>
+</form>{% elif not item.integrated %}<p><small>Belum mendukung integrasi otomatis. Unggah HTML versi integrasi sebagai Draft baru untuk mencatat nilai.</small></p>{% endif %}
 </article>{% endfor %}
 <p><small>File HTML ditampilkan terisolasi. Nilai otomatis hanya untuk HTML dengan manifest standar integrasi. HTML lama tetap dapat dijalankan.</small></p>
 </main></html>
@@ -106,9 +80,15 @@ MANAGER = """
 
 def _list_items():
     with _conn() as conn, conn.cursor() as cur:
-        cur.execute("SELECT id, title, child_slug, published, answer_keys IS NOT NULL FROM cbt_html_packages ORDER BY created_at DESC")
+        cur.execute("""
+            SELECT id, title, child_slug, published, answer_keys IS NOT NULL,
+                   CASE WHEN child_slug = 'hadziq' AND answer_keys IS NULL THEN html_content END
+            FROM cbt_html_packages ORDER BY created_at DESC
+        """)
         rows = cur.fetchall()
-    return [dict(id=str(r[0]), title=r[1], child_slug=r[2], published=r[3], integrated=r[4]) for r in rows]
+    return [dict(id=str(r[0]), title=r[1], child_slug=r[2], published=r[3],
+                 integrated=r[4], can_integrate=(r[2] == "hadziq" and not r[4] and can_upgrade(r[5])))
+            for r in rows]
 
 @bp.route("/cbt-manager", methods=["GET", "POST"])
 def manager():
@@ -139,9 +119,10 @@ def manager():
                     if not re.search(r"<html\b|<!doctype\s+html", html, re.I):
                         error = "File tidak tampak seperti dokumen HTML lengkap."
                     else:
+                        manifest = _manifest(html)
                         with _conn() as conn, conn.cursor() as cur:
                             cur.execute("INSERT INTO cbt_html_packages (id,title,child_slug,html_content,answer_keys) VALUES (%s,%s,%s,%s,%s)",
-                                        (uuid.uuid4(), title, slug, html, json.dumps(_manifest(html)) if _manifest(html) else None))
+                                        (uuid.uuid4(), title, slug, html, json.dumps(manifest) if manifest else None))
                             conn.commit()
                         return redirect(url_for("cbt_library.manager"))
     response = make_response(render_template_string(MANAGER, csrf=_token(), children=CHILDREN, items=_list_items(), error=error, selected_child=request.form.get("child_slug", request.args.get("child", "")), selected_title=request.form.get("title", "Aptitude Test - Level 1" if request.args.get("child") == "fiori" else "")))

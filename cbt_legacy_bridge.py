@@ -27,8 +27,10 @@ NEEDLE = "function results(){show('result');"
 SUBMISSION = """if(!state.attempt_id){state.attempt_id='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.floor(Math.random()*16);return(c==='x'?r:(r&3|8)).toString(16);});save();}
 try{window.parent.postMessage({type:'hb-cbt-submit-v1',attempt_id:state.attempt_id,answers:state.answers},'*');}catch(_e){}"""
 
-def upgrade(html):
-    """Return (patched_html, manifest) for an exact recognized original file."""
+def _verified_keys(html):
+    """Return keys only for an exact verified original with a valid patch point."""
+    if not isinstance(html, str):
+        return None
     digest = hashlib.sha256(html.encode("utf-8")).hexdigest()
     verified = KNOWN.get(digest)
     if verified is None:
@@ -37,6 +39,19 @@ def upgrade(html):
     if len(keys) != 100 or any(c not in "ABCD" for c in keys):
         return None
     if html.count(NEEDLE) != 1:
+        return None
+    return keys
+
+
+def can_upgrade(html):
+    """True only when this HTML can be migrated safely."""
+    return _verified_keys(html) is not None
+
+
+def upgrade(html):
+    """Return (patched_html, manifest) for an exact recognized original file."""
+    keys = _verified_keys(html)
+    if keys is None:
         return None
     patched = html.replace(NEEDLE, NEEDLE + SUBMISSION, 1)
     return patched, {"answer_keys": list(keys), "subject": "PAI, Bahasa Indonesia, Matematika, IPA, Bahasa Inggris, Psikotes"}
