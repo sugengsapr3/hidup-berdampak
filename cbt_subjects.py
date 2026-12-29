@@ -4,6 +4,7 @@ Never infer categories by evenly dividing questions: the difficult exam
 interleaves subject areas and the intermediate exam has three level sections.
 """
 from cbt_legacy_bridge import KNOWN
+from learning_subjects import CORE_SUBJECTS
 
 SUBJECT_CODES = {
     "P": "PAI",
@@ -33,7 +34,7 @@ def get_subjects(manifest):
         return None
     declared = manifest.get("question_subjects")
     if (isinstance(declared, list) and len(declared) == len(keys)
-            and all(x in SUBJECT_ORDER for x in declared)):
+            and all(isinstance(x, str) and x in (*SUBJECT_ORDER, *CORE_SUBJECTS) for x in declared)):
         return declared
     return KNOWN_SUBJECTS.get("".join(keys))
 
@@ -48,3 +49,22 @@ def ensure_subject_table(cur):
             PRIMARY KEY(result_id, subject)
         )
     """)
+
+
+def insert_subject_scores(cur, result_id, manifest, answers):
+    """Persist only verified subject assignments, computed from server keys."""
+    labels = get_subjects(manifest)
+    keys = manifest.get("answer_keys", [])
+    if not labels or len(labels) != len(keys) or len(answers) != len(keys):
+        return False
+    counts = {}
+    for subject, answer, key in zip(labels, answers, keys):
+        c, n = counts.get(subject, (0, 0))
+        counts[subject] = (c + int(answer == key), n + 1)
+    ensure_subject_table(cur)
+    for subject, (correct, total) in counts.items():
+        cur.execute("""
+            INSERT INTO cbt_subject_scores (result_id,subject,correct_count,total_questions)
+            VALUES (%s,%s,%s,%s) ON CONFLICT (result_id,subject) DO NOTHING
+        """, (result_id, subject, correct, total))
+    return True

@@ -372,6 +372,11 @@ def parent_learning_dashboard():
         for c in children
     }
 
+    from learning_analytics import build_dashboard, fetch_dashboard
+    selected = request.args.get("child", "dzaky")
+    if selected not in stats:
+        selected = "dzaky"
+    analytics = build_dashboard([], [], selected)
     attempts = []
     level_analysis = None
     database_message = ""
@@ -418,6 +423,8 @@ def parent_learning_dashboard():
                     for row in cur.fetchall()
                 ]
 
+                analytics = fetch_dashboard(cur, selected)
+
                 # Only attempts submitted after server-side level scoring have
                 # a trustworthy difficulty breakdown. Never fabricate older data.
                 from cbt_difficulty import ensure_table, recommendation
@@ -430,6 +437,7 @@ def parent_learning_dashboard():
                     WHERE r.id = (
                         SELECT r2.id FROM learning_results r2
                         WHERE r2.child_slug = %s
+                          AND r2.subject = 'Matematika - SPLDV'
                           AND EXISTS (
                             SELECT 1 FROM cbt_difficulty_scores s
                             WHERE s.result_id = r2.id
@@ -477,6 +485,8 @@ def parent_learning_dashboard():
         "LeaningHub/dashboard.html",
         children=children,
         stats=stats,
+        selected=selected,
+        analytics=analytics,
         attempts=attempts,
         level_analysis=level_analysis,
         remedial_csrf_token=__import__("question_generator", fromlist=["_token"])._token(),
