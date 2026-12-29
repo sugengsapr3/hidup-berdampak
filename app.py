@@ -284,32 +284,59 @@ def learninghub_child(slug):
     if slug not in templates:
         abort(404)
 
-    legacy_cbt_exams = LEGACY_CBT_PACKAGES.get(slug, ())
+    # Learning pages are public; children's results are restricted to logged-in admins.
+    progress_visible = is_admin()
+    legacy_cbt_exams = [dict(package) for package in LEGACY_CBT_PACKAGES.get(slug, ())]
     cbt_exams = []
+    progress_available = False
     if db.db_enabled():
         try:
-            # A newly uploaded HTML CBT becomes visible as soon as it is published.
-            # Keep the legacy Trensains card available even if the query fails.
             from cbt_library import _table
             _table()
             with db._conn() as conn, conn.cursor() as cur:
-                cur.execute("""
-                    SELECT id, title, answer_keys IS NOT NULL
-                    FROM cbt_html_packages
-                    WHERE child_slug = %s AND published = TRUE
-                    ORDER BY created_at DESC
-                """, (slug,))
-                cbt_exams = [
-                    {"id": str(row[0]), "title": row[1], "integrated": row[2]}
-                    for row in cur.fetchall()
-                ]
+                if progress_visible:
+                    # Include unpublished packages for the historical title-uniqueness check.
+                    cur.execute("""
+                        SELECT id, title, answer_keys IS NOT NULL, published,
+                               CASE WHEN jsonb_typeof(answer_keys->'answer_keys') = 'array'
+                                    THEN jsonb_array_length(answer_keys->'answer_keys') END
+                        FROM cbt_html_packages WHERE child_slug = %s
+                        ORDER BY created_at DESC
+                    """, (slug,))
+                    packages = [
+                        {"id": str(row[0]), "title": row[1], "integrated": row[2],
+                         "published": row[3], "question_count": row[4]}
+                        for row in cur.fetchall()
+                    ]
+                    cbt_exams = [package for package in packages if package["published"]]
+                    # Missing analytics must not masquerade as 'belum dikerjakan'.
+                    from cbt_progress import fetch_progress
+                    fetch_progress(cur, slug, packages, legacy_cbt_exams)
+                    progress_available = True
+                else:
+                    cur.execute("""
+                        SELECT id, title, answer_keys IS NOT NULL
+                        FROM cbt_html_packages
+                        WHERE child_slug = %s AND published = TRUE
+                        ORDER BY created_at DESC
+                    """, (slug,))
+                    cbt_exams = [
+                        {"id": str(row[0]), "title": row[1], "integrated": row[2]}
+                        for row in cur.fetchall()
+                    ]
         except Exception:
-            app.logger.exception("Gagal memuat daftar CBT Learning Hub untuk %s", slug)
-    return render_template(
+            app.logger.exception("Gagal memuat daftar/status CBT Learning Hub untuk %s", slug)
+    response = make_response(render_template(
         templates[slug],
         cbt_exams=cbt_exams,
         legacy_cbt_exams=legacy_cbt_exams,
-    )
+        progress_visible=progress_visible,
+        progress_available=progress_available,
+    ))
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Vary"] = "Cookie"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 @app.route("/generasi-berdampak/hadziq/learninghub/cbt")

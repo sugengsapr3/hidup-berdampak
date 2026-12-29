@@ -1,3 +1,4 @@
+{% from "LeaningHub/cbt_progress.html" import status_badge, action_label, privacy_hint %}
 <!doctype html>
 <html lang="id">
 <head>
@@ -39,6 +40,7 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
 @media(max-width:600px){.wrap{padding:26px 16px 52px}.nav{padding:14px 16px}.intro{gap:14px;padding-bottom:21px}.cards{grid-template-columns:minmax(0,1fr);gap:13px}.card{padding:19px;min-height:230px}.card h2{font-size:19px}.btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.card,.btn{transition:none}.card:hover{transform:none}}
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cbt-progress.css') }}">
 </head>
 <body>
 <header><nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a><span aria-hidden="true">/</span><span>Hadziq</span></nav></header>
@@ -53,13 +55,15 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
   </div>
   <section aria-labelledby="cbt-heading">
     <h2 class="section-title" id="cbt-heading">Daftar Tryout</h2>
+    {{ privacy_hint(progress_visible, progress_available) }}
     <div class="cards">
       {% for legacy_exam in legacy_cbt_exams %}
       <article class="card">
         <div class="card-top"><span class="tag cbt-status-badge">CBT Aktif · {{ "Nilai terintegrasi" if legacy_exam.integrated else "Nilai belum terintegrasi" }}</span></div>
         <h2>CBT Trensains Muhammadiyah Sragen</h2>
         <p>75 menit · Matematika, IPA, Bahasa Arab, dan Akhlak Islam. Nilai serta pembahasan otomatis.</p>
-        <div class="card-footer"><a class="btn" href="/generasi-berdampak/hadziq/learninghub/cbt" aria-label="Mulai CBT Trensains Muhammadiyah Sragen">Mulai CBT <span aria-hidden="true">→</span></a></div>
+        {{ status_badge(legacy_exam, progress_visible, progress_available) }}
+        <div class="card-footer"><a class="btn" href="/generasi-berdampak/hadziq/learninghub/cbt" aria-label="{{ action_label(legacy_exam, progress_visible, progress_available) }} Trensains Muhammadiyah Sragen">{{ action_label(legacy_exam, progress_visible, progress_available) }} <span aria-hidden="true">→</span></a></div>
       </article>
       {% endfor %}
       {% for exam in cbt_exams %}
@@ -69,7 +73,8 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
         </div>
         <h2>{{ exam.title|replace('_',' ') }}</h2>
         <p>Simulasi ujian interaktif untuk Hadziq. Kerjakan soal secara bertahap, lalu lihat hasil dan pembahasannya.</p>
-        <div class="card-footer"><a class="btn" href="{{ url_for('cbt_library.view',exam_id=exam.id) }}" aria-label="Mulai CBT {{ exam.title }}">Mulai CBT <span aria-hidden="true">→</span></a></div>
+        {{ status_badge(exam, progress_visible, progress_available) }}
+        <div class="card-footer"><a class="btn" href="{{ url_for('cbt_library.view',exam_id=exam.id) }}" aria-label="{{ action_label(exam, progress_visible, progress_available) }} {{ exam.title }}">{{ action_label(exam, progress_visible, progress_available) }} <span aria-hidden="true">→</span></a></div>
       </article>
       {% endfor %}
     </div>
