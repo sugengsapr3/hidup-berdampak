@@ -2,6 +2,7 @@
 from collections import Counter
 from cbt_difficulty import PASSING_GRADE, ensure_table as ensure_difficulty_table
 from cbt_subjects import ensure_subject_table
+from cbt_live import fetch_live
 
 LEGACY_TITLE = "Tryout CBT Trensains 1"
 
@@ -96,3 +97,4 @@ def fetch_progress(cur, slug, packages, legacy):
     results = [dict(zip(("exam_id","title","correct","total","subjects","levels"), row))
                for row in cur.fetchall()]
     attach_progress(packages, results, slug, legacy)
+    fetch_live(cur, slug, packages, legacy)

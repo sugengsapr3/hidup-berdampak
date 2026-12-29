@@ -8,3 +8,5 @@
 .cbt-progress--unknown,.cbt-progress--untracked{color:#c6d1e0}
 .cbt-progress-hint{font-size:12px;color:#b4c4d8;margin:6px 0 14px}
 .cbt-progress-hint a{color:#ffc34f;text-decoration:underline}
+
+.cbt-progress--in_progress{background:#173553;border-color:#5796d6;color:#bfe1ff}
