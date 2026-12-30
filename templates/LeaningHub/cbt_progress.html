@@ -1,8 +1,9 @@
 {% macro status_badge(package, visible, available) -%}
 {% if visible %}
+  {% set key = package.id if package.id is defined else "legacy:" ~ package.key %}
   {% if available and package.progress is defined %}
     {% set p = package.progress %}
-    <div class="cbt-progress cbt-progress--{{ p.kind }}">
+    <div class="cbt-progress cbt-progress--{{ p.kind }}" data-cbt-progress-key="{{ key }}">
       <span class="cbt-progress-label">{% if p.kind in ('passed','passed_total') %}✓ {% elif p.kind == 'in_progress' %}◷ {% elif p.kind == 'remedial' %}↻ {% elif p.kind == 'new' %}○ {% endif %}{{ p.label }}</span>
       {% if p.kind == 'in_progress' %}<small>Sesi aktif · nilai baru belum dikirim.</small>{% endif %}
       {% if p.score is defined %}
@@ -12,7 +13,7 @@
       {% if p.historical %}<small>Riwayat lama cocok dengan judul dan jumlah soal.</small>{% endif %}
     </div>
   {% elif not available %}
-    <div class="cbt-progress cbt-progress--unknown"><span class="cbt-progress-label">Status pengerjaan belum tersedia</span></div>
+    <div class="cbt-progress cbt-progress--unknown" data-cbt-progress-key="{{ key }}"><span class="cbt-progress-label">Status pengerjaan belum tersedia</span></div>
   {% endif %}
 {% endif %}
 {%- endmacro %}
@@ -29,5 +30,49 @@ Mulai CBT
 {%- endmacro %}
 {% macro privacy_hint(visible, available) -%}
 {% if not visible %}<p class="cbt-progress-hint"><a href="/login">Login admin</a> untuk melihat status pengerjaan dan nilai.</p>
-{% elif not available %}<p class="cbt-progress-hint" role="status">Status hasil belum dapat dimuat. Daftar CBT tetap dapat digunakan.</p>{% endif %}
+{% else %}
+<p class="cbt-progress-hint" id="cbt-live-refresh" role="status" data-available="{{ 'yes' if available else 'no' }}">{% if available %}Status diperbarui otomatis saat halaman aktif.{% else %}Status hasil belum dapat dimuat. Daftar CBT tetap dapat digunakan.{% endif %}</p>
+<script>
+(() => {
+  const hint = document.getElementById('cbt-live-refresh');
+  let busy = false;
+  async function refresh() {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const response = await fetch(location.href, {cache:'no-store', credentials:'same-origin', redirect:'error'});
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const marker = page.getElementById('cbt-live-refresh');
+      if (!marker) { location.reload(); return; }
+      if (marker.dataset.available !== 'yes') throw new Error('Status unavailable');
+      const fresh = new Map(Array.from(page.querySelectorAll('[data-cbt-progress-key]'),
+        badge => [badge.dataset.cbtProgressKey, badge]));
+      const current = [...document.querySelectorAll('[data-cbt-progress-key]')];
+      if (fresh.size !== current.length || current.some(badge => !fresh.has(badge.dataset.cbtProgressKey))) {
+        hint.textContent = 'Daftar CBT berubah. Muat ulang halaman untuk memperbarui daftar.';
+        return;
+      }
+      for (const badge of current) {
+        const next = fresh.get(badge.dataset.cbtProgressKey);
+        const oldAction = badge.closest('.card')?.querySelector('a.btn');
+        const newAction = next.closest('.card')?.querySelector('a.btn');
+        if (oldAction && newAction && oldAction.outerHTML !== newAction.outerHTML)
+          oldAction.replaceWith(document.importNode(newAction, true));
+        if (badge.outerHTML !== next.outerHTML)
+          badge.replaceWith(document.importNode(next, true));
+      }
+      hint.dataset.available = 'yes';
+      hint.textContent = 'Status diperbarui otomatis saat halaman aktif.';
+    } catch (_) {
+      hint.textContent = 'Status terakhir ditampilkan; koneksi pembaruan terputus. Mencoba kembali otomatis.';
+    } finally { busy = false; }
+  }
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  setInterval(refresh, 5000);
+})();
+</script>
+{% endif %}
 {%- endmacro %}
