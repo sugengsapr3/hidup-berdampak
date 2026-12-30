@@ -9,7 +9,7 @@ header small{color:#bfcee6} .back-link{margin-left:auto;display:inline-block;pad
 #notice{display:none;position:fixed;bottom:15px;left:15px;right:15px;margin:auto;max-width:600px;border-radius:10px;padding:14px 18px;background:#183961;color:white;box-shadow:0 8px 24px #0005}
 </style></head>
 <body>
-<header><strong>{{ title }}</strong><small>{{ child }}{% if not integrated %} · HTML lama: hasil belum terhubung dashboard{% endif %}</small>{% if track_session %}<button id="new-session" hidden type="button" onclick="location.reload()">Mulai sesi baru</button>{% endif %}{% if child == "Hadziq" %}<a class="back-link" href="/generasi-berdampak/hadziq/learninghub" onclick="return confirm('Kembali ke Learning Hub? Jika ujian sedang berlangsung, jawaban yang belum diselesaikan dapat hilang.')">← Kembali ke Learning Hub</a>{% endif %}</header>
+<header><strong>{{ title }}</strong><small>{{ child }}{% if not integrated %} · HTML lama: hasil belum terhubung dashboard{% endif %}</small>{% if track_session %}<small id="live-session-status" role="status"></small><button id="new-session" hidden type="button" onclick="location.reload()">Mulai sesi baru</button>{% endif %}{% if child == "Hadziq" %}<a class="back-link" href="/generasi-berdampak/hadziq/learninghub" onclick="return confirm('Kembali ke Learning Hub? Jika ujian sedang berlangsung, jawaban yang belum diselesaikan dapat hilang.')">← Kembali ke Learning Hub</a>{% endif %}</header>
 {% if track_session %}<section id="launch"><h2>Mulai sesi CBT</h2><p>Status pengerjaan akan tercatat ketika sesi dimulai. Ikuti petunjuk ujian pada halaman selanjutnya.</p><button id="launch-btn" type="button">Mulai sesi CBT →</button></section>{% endif %}
 <iframe id="cbt-frame" title="CBT" sandbox="allow-scripts allow-modals" referrerpolicy="no-referrer" {% if track_session %}hidden data-src{% else %}src{% endif %}="{{ url_for('cbt_library.content',exam_id=exam_id) }}"></iframe>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -21,17 +21,20 @@ const api={{ url_for('cbt_library.result',exam_id=exam_id)|tojson }};
 let inFlight=false;
 const track={{ track_session|default(false)|tojson }};
 const activityApi={{ url_for('cbt_library.session_activity',exam_id=exam_id)|tojson }};
-let active=false, heartbeat=null, registering=false, registered=false;
+let active=false, heartbeat=null, registering=false, registered=false, lastActivity=0;
+const liveStatus=document.getElementById('live-session-status');
+function showLiveStatus(message){if(liveStatus)liveStatus.textContent=message;}
 async function activity(action){
  if(!track||registering||!active)return;
- registering=true;
+ registering=true;lastActivity=Date.now();
  try{
-  const response=await fetch(activityApi,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action})});
+  const response=await fetch(activityApi,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action}),signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('Status sesi belum tercatat');
   const result=await response.json();
-  if(result.active){registered=true;if(result.token)token=result.token;}
-  else {active=false;clearInterval(heartbeat);}
- }catch(error){console.warn('CBT session:',error.message);}
+  if(!active)return;
+  if(result.active){registered=true;if(result.token)token=result.token;showLiveStatus('Sesi tercatat · Sedang dikerjakan');}
+  else {active=false;clearInterval(heartbeat);showLiveStatus('Sesi ini tidak lagi aktif di dashboard.');}
+ }catch(error){if(active)showLiveStatus('Status sesi belum tersinkron · mencoba lagi');console.warn('CBT session:',error.message);}
  finally{registering=false;}
 }
 if(track){
@@ -39,9 +42,13 @@ if(track){
   this.disabled=true;
   active=true;
   document.getElementById('launch').hidden=true;
+  showLiveStatus('Mendaftarkan sesi...');
   await activity('start');
   frame.src=frame.dataset.src;frame.hidden=false;
-  if(active)heartbeat=setInterval(()=>{if(active&&!document.hidden)activity(registered?'heartbeat':'start')},60000);
+  if(active)heartbeat=setInterval(()=>{
+    if(active&&!document.hidden&&(!registered||Date.now()-lastActivity>=60000))
+      activity(registered?'heartbeat':'start');
+  },5000);
  });
  document.addEventListener('visibilitychange',()=>{if(active&&!document.hidden)activity(registered?'heartbeat':'start')});
 }
@@ -90,7 +97,7 @@ window.addEventListener('message',async function(event){
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||'Pengiriman gagal');
   active=false;clearInterval(heartbeat);
-  if(track)document.getElementById('new-session').hidden=false;
+  if(track){document.getElementById('new-session').hidden=false;showLiveStatus('Sesi selesai · nilai tersimpan');}
   status('Nilai '+result.score+'/100 berhasil tercatat di Parent Learning Dashboard.');
   frame.contentWindow.postMessage({type:'hb-cbt-result-v1',score:result.score,correct_count:result.correct_count,total_questions:result.total_questions,attempt_id:data.attempt_id},'*');
  }catch(error){status('Nilai belum tersimpan: '+error.message+'. Jangan hapus progres ujian.');}
