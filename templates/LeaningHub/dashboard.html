@@ -6,7 +6,7 @@
 @media(max-width:940px){.pld .dashboard-grid{grid-template-columns:1fr 1fr}.pld .dashboard-grid .priority{grid-column:1/-1}}@media(max-width:600px){.pld{padding:16px 12px 40px}.pld .head{display:block}.pld .head>a{display:inline-block;margin-top:6px}.pld .tabs,.pld .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pld .dashboard-grid,.pld .level-grid{grid-template-columns:1fr}.pld .panel .scroll{max-height:340px}.pld .goal{align-items:flex-start;flex-direction:column}.pld .kpi .value{font-size:23px}}
 </style>
 <div class="pld">
-  <div class="head"><div><div class="eyebrow">Generasi Berdampak · Parent Dashboard</div><h1>Learning Progress &amp; Skill Gap</h1><p class="muted">Pantau pencapaian, target belajar, dan latihan berikutnya.</p></div><a href="{{ url_for('question_generator.home') }}">Bank Soal &amp; AI Generator →</a></div>
+  <div class="head"><div><div class="eyebrow">Generasi Berdampak · Parent Dashboard</div><h1>Learning Progress &amp; Skill Gap</h1><p class="muted">Pantau pencapaian, target belajar, dan latihan berikutnya.</p></div><div><a href="{{ url_for('tka.home') }}">TKA Preparation Center →</a> · <a href="{{ url_for('question_generator.home') }}">Bank Soal &amp; AI Generator →</a></div></div>
   {% if database_message %}<div class="notice" role="status">{{ database_message }} Data dapat belum lengkap.</div>{% endif %}
   <nav class="tabs" aria-label="Pilih anak">
   {% for child in children %}
@@ -119,3 +119,4 @@
   <p class="muted" style="font-size:12px;margin-top:26px">Privat • Hanya untuk akun admin yang sudah login. Hasil CBT otomatis tercatat di database. Penghapusan bersifat permanen, gunakan hanya untuk hasil uji coba.</p>
 </div>
 {% endblock %}
+

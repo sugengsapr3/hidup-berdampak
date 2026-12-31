@@ -43,7 +43,7 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
 <link rel="stylesheet" href="{{ url_for('static', filename='css/cbt-progress.css') }}">
 </head>
 <body>
-<header><nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a><span aria-hidden="true">/</span><span>Hadziq</span></nav></header>
+<header><nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a><span aria-hidden="true">/</span><span>Hadziq</span>{% if progress_visible %}<a href="{{ url_for('tka.home') }}#hadziq">TKA Preparation Center</a>{% endif %}</nav></header>
 <main class="wrap">
   <div class="intro">
     <div>
@@ -82,3 +82,4 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
 </main>
 </body>
 </html>
+

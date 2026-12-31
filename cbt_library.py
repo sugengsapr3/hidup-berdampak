@@ -14,6 +14,7 @@ from itsdangerous import BadSignature
 from cbt_legacy_bridge import upgrade as upgrade_legacy_cbt, can_upgrade
 from cbt_manifest import parse_manifest as _manifest
 from cbt_sat_bridge import repair_known_sat_packages, upgrade_sat
+from tka_bank import is_private as is_private_tka
 
 bp = Blueprint("cbt_library", __name__, url_prefix="/generasi-berdampak/learninghub")
 
@@ -190,6 +191,8 @@ def integrate(exam_id):
 
 @bp.get("/cbt/<uuid:exam_id>")
 def view(exam_id):
+    if is_private_tka(exam_id) and not _admin():
+        abort(403)
     if not db_enabled():
         abort(503)
     _table()
@@ -207,6 +210,7 @@ def view(exam_id):
         token=signer().dumps({"exam": str(exam_id), "session": str(uuid.uuid4())}),
         track_session=bool(exam[2] and exam[3]),
         sat_bridge=bool(exam[4]),
+        private_tka=is_private_tka(exam_id),
     ))
     resp.headers["Cache-Control"] = "private, no-store"
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -215,6 +219,8 @@ def view(exam_id):
 
 @bp.post("/cbt/<uuid:exam_id>/session")
 def session_activity(exam_id):
+    if is_private_tka(exam_id) and not _admin():
+        abort(403)
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict) or payload.get("action") not in ("start", "heartbeat"):
         return {"error": "Aktivitas tidak valid"}, 400
@@ -237,6 +243,8 @@ def session_activity(exam_id):
 
 @bp.post("/cbt/<uuid:exam_id>/result")
 def result(exam_id):
+    if is_private_tka(exam_id) and not _admin():
+        abort(403)
     if not db_enabled():
         return {"error": "Database tidak tersedia"}, 503
     _table()
@@ -245,6 +253,8 @@ def result(exam_id):
 
 @bp.get("/cbt/<uuid:exam_id>/content")
 def content(exam_id):
+    if is_private_tka(exam_id) and not _admin():
+        abort(403)
     if not db_enabled():
         abort(503)
     _table()
@@ -266,3 +276,4 @@ def content(exam_id):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     return resp
+
