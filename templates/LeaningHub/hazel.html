@@ -1,8 +1,10 @@
 {% from "LeaningHub/cbt_progress.html" import status_badge, action_label, privacy_hint %}
-{% set groups = namespace(academy=[], guides=[], practice=[]) %}
+{% set groups = namespace(academy=[], guides=[], finland=[], practice=[]) %}
 {% for exam in cbt_exams|default([], true) %}
   {% set normalized = exam.title|default('', true)|lower|replace('_', ' ')|replace('-', ' ') %}
-  {% if 'montessori singapore' in normalized and 'panduan' in normalized %}
+  {% if 'finland learning adventure' in normalized and 'panduan' in normalized and not exam.integrated %}
+    {% set groups.finland = groups.finland + [exam] %}
+  {% elif 'montessori singapore' in normalized and 'panduan' in normalized %}
     {% set groups.guides = groups.guides + [exam] %}
   {% elif 'montessori singapore' in normalized and 'level' in normalized %}
     {% set groups.academy = groups.academy + [exam] %}
@@ -135,6 +137,21 @@ p{color:var(--muted);line-height:1.55;margin:0}
       {% endif %}
     </section>
   {% endif %}
+  {% if groups.finland %}
+    <section class="section" aria-labelledby="finland-title">
+      <div class="section-head"><h2 id="finland-title">Finland Learning Adventure</h2><span class="section-count">Pembelajaran berbasis eksplorasi</span></div>
+      {% for exam in groups.finland %}
+        <article class="card guide-card">
+          <div class="guide-icon" aria-hidden="true">🌿</div>
+          <div class="guide-content">
+            <h3 title="{{ exam.title }}">10 misi fenomena · 20 minggu</h3>
+            <p>Eksplorasi alam, eksperimen, proyek kreatif, dan jurnal observasi orang tua.</p>
+          </div>
+          <a class="btn btn-alt" href="{{ url_for('cbt_library.view', exam_id=exam.id) }}">Buka petualangan</a>
+        </article>
+      {% endfor %}
+    </section>
+  {% endif %}
   {% if groups.practice %}
     <section class="section" aria-labelledby="practice-title">
       <div class="section-head"><h2 id="practice-title">Latihan lainnya</h2><span class="section-count">{{ groups.practice|length }} paket</span></div>
@@ -145,7 +162,7 @@ p{color:var(--muted);line-height:1.55;margin:0}
       </div>
     </section>
   {% endif %}
-  {% if not groups.academy and not groups.guides and not groups.practice %}
+  {% if not groups.academy and not groups.guides and not groups.finland and not groups.practice %}
     <section class="section">
       <div class="card empty"><h3>Materi dalam persiapan</h3><p>Belum ada ujian yang diterbitkan untuk profil ini. Modul baru akan muncul di sini.</p></div>
     </section>
