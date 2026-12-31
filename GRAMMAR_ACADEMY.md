@@ -20,10 +20,12 @@ another learner's identity.
    in this public repository. Identical re-imports are safe, changed curricula
    need a versioned migration.
 3. Register a test public user (pending) and confirm restricted lesson and
-   result endpoints. Activate with an explicitly verified Rp10,000 payment
-   reference (use synthetic test reference in preview only). Duplicate payment
-   reference must not extend access; expired memberships must block access;
-   a renewal extends remaining time by one calendar year.
+   result endpoints. Test both monthly Rp10,000 and annual Rp100,000 plans using synthetic references
+   only in the isolated UAT environment. Duplicate references and stale plan
+   approvals must not extend access. Cancellation blocks new activation until a
+   participant selects a plan again, without truncating paid access. Expired
+   memberships must block access; verified renewal extends remaining time by
+   one calendar month or year according to the plan.
 4. Test each family profile (admin and matching existing Google account) and
    ensure other accounts cannot access its lessons or results. Submit a real
    10-question CBT, check score and per-level/difficulty breakdown on the
@@ -36,9 +38,15 @@ another learner's identity.
 
 ## Subscription policy
 
-Rp10,000 for 12 months, no auto-renewal. Registration is free, but public
-participants cannot access protected materials until an admin verifies
-payment received and records a unique receipt reference in the admin screen.
+Rp10,000/month or Rp100,000/year (Rp20,000 annual savings), cancel anytime.
+No automatic renewal or automatic charge. Participants can select/change plans
+or cancel on their own Academy page. Cancellation stops future renewal and
+keeps previously paid access until its expiry; progress is preserved.
+Registration is free, but public participants cannot access protected
+materials until an admin verifies payment and records a unique receipt reference
+in the admin screen. A changed plan never shortens already-paid access.
+The v1 preview pricing migration preserves existing payment amounts and
+expiry dates, labeling any prior payment as legacy_annual.
 The payment ledger is private. Automatic Midtrans checkout, payment webhooks,
 receipts/refunds and public payment instructions are deliberately **not**
 enabled in this release; configure and verify these before a commercial

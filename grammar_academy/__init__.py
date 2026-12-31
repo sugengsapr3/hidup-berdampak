@@ -105,7 +105,7 @@ def require_member(cur, child, lock=False):
 def home():
     child=request.args.get("child")
     context={"summary":core.progress_summary([]),"total":core.TOTAL,"member":None,
-             "choices":[],"child":child,"name":None,"csrf":None,"unavailable":False,"ready":False}
+             "choices":[],"child":child,"name":None,"csrf":None,"unavailable":False,"ready":False,"plans":core.PLANS}
     if email():
         if not db.db_enabled():
             context["unavailable"]=True
@@ -128,9 +128,44 @@ def register():
     with db._conn() as conn, conn.cursor() as cur:
         ident=identity(cur,child)
         storage.schema(cur)
-        storage.register(cur,ident)
+        plan="monthly" if ident["child"] else request.form.get("plan","")
+        if plan not in core.PLANS: abort(400,"Pilih paket bulanan atau tahunan.")
+        storage.register(cur,ident,plan)
     flash("Pendaftaran berhasil. Akses keluarga langsung aktif; peserta umum menunggu aktivasi langganan.","success")
     return redirect(link("home",child))
+
+@bp.post("/subscription/plan")
+def subscription_plan():
+    validate_csrf(request.form.get("csrf"))
+    require_db()
+    plan=request.form.get("plan","")
+    if plan not in core.PLANS: abort(400,"Paket tidak valid.")
+    with db._conn() as conn, conn.cursor() as cur:
+        storage.schema(cur)
+        ident=identity(cur)
+        try:
+            storage.select_plan(cur,ident["key"],plan)
+        except ValueError as err:
+            flash(str(err),"error")
+            return redirect(url_for("grammar.home"))
+    flash("Paket dipilih. Tidak ada penagihan otomatis. Aktivasi atau perpanjangan dilakukan setelah pembayaran diverifikasi.","success")
+    return redirect(url_for("grammar.home"))
+
+@bp.post("/subscription/cancel")
+def subscription_cancel():
+    validate_csrf(request.form.get("csrf"))
+    require_db()
+    if request.form.get("confirm")!="yes": abort(400,"Konfirmasi pembatalan diperlukan.")
+    with db._conn() as conn, conn.cursor() as cur:
+        storage.schema(cur)
+        ident=identity(cur)
+        try:
+            storage.cancel(cur,ident["key"])
+        except ValueError as err:
+            flash(str(err),"error")
+            return redirect(url_for("grammar.home"))
+    flash("Langganan dibatalkan. Akses yang telah dibayar tetap berlaku sampai masa aktif habis. Progres tetap tersimpan.","success")
+    return redirect(url_for("grammar.home"))
 
 @bp.get("/level/<level>")
 def level_view(level):
@@ -234,7 +269,7 @@ def admin_view():
     with db._conn() as conn, conn.cursor() as cur:
         storage.schema(cur)
         cur.execute("""SELECT member_key,display_name,email,expires_at,
-                    coalesce(expires_at > now(),false)
+                    coalesce(expires_at > now(),false),selected_plan,cancelled_at
                     FROM grammar_members WHERE child_slug IS NULL
                     ORDER BY created_at DESC LIMIT 100""")
         public=cur.fetchall()
@@ -248,7 +283,7 @@ def admin_view():
                 profile.update(attempted=sum(v["attempted"] for v in s.values()),
                                passed=sum(v["passed"] for v in s.values()),
                                mastered=sum(v["mastered"] for v in s.values()))
-    return render_template("grammar/admin.html",public=public,children=children,csrf=csrf(),total=core.TOTAL,imported=sorted(imported))
+    return render_template("grammar/admin.html",public=public,children=children,csrf=csrf(),total=core.TOTAL,imported=sorted(imported),plans=core.PLANS)
 
 @bp.post("/admin/activate")
 def activate():
@@ -258,13 +293,15 @@ def activate():
     require_db()
     key=request.form.get("key","")
     ref=request.form.get("reference","").strip().casefold()
+    plan=request.form.get("plan","")
+    if plan not in core.PLANS: abort(400,"Paket tidak valid.")
     if not key.startswith("public:") or not 4<=len(ref)<=120 or request.form.get("verified")!="yes":
         abort(400,"Verifikasi pembayaran dan referensi wajib.")
     try:
         with db._conn() as conn, conn.cursor() as cur:
             storage.schema(cur)
-            storage.approve(cur,key,ref,email())
-        flash("Langganan 1 tahun berhasil diaktifkan/diperpanjang.","success")
+            storage.approve(cur,key,ref,email(),plan)
+        flash(f"Paket {core.PLANS[plan]['label'].lower()} berhasil diaktifkan/diperpanjang.","success")
     except ValueError as err:
         flash(str(err),"error")
     except db.psycopg.errors.UniqueViolation:

@@ -2,6 +2,7 @@
 Install pgserver for the optional end-to-end test.
 """
 import io
+import os
 import json
 import re
 import tempfile
@@ -60,12 +61,16 @@ def test_public_landing_and_auth():
     module.app.config.update(TESTING=True,SECRET_KEY="test-only-key")
     client=module.app.test_client()
     assert client.get("/grammar/").status_code==200
-    assert "Rp10.000" in client.get("/grammar/").get_data(as_text=True)
+    html=client.get("/grammar/").get_data(as_text=True)
+    assert "Rp10.000" in html and "Rp100.000" in html and "Batalkan kapan saja" in html
     assert client.get("/grammar/level/A1").status_code==302
     assert client.get("/grammar/admin").status_code==302
 
 def test_isolated_postgresql_end_to_end(monkeypatch):
-    pgserver=pytest.importorskip("pgserver")
+    if os.environ.get("REQUIRE_GRAMMAR_DB_TEST") == "1":
+        import pgserver
+    else:
+        pgserver=pytest.importorskip("pgserver")
     import app as module
     import db
     from flask import session
@@ -74,6 +79,8 @@ def test_isolated_postgresql_end_to_end(monkeypatch):
         try:
             server=pgserver.get_server(Path(folder)/"pg",cleanup_mode="delete")
         except PermissionError:
+            if os.environ.get("REQUIRE_GRAMMAR_DB_TEST") == "1":
+                raise
             pytest.skip("Local PostgreSQL socket unavailable in this environment")
         monkeypatch.setattr(db,"DATABASE_URL",server.get_uri())
         monkeypatch.setattr(module,"ADMIN_EMAILS",["admin@example.test"])
@@ -92,9 +99,9 @@ def test_isolated_postgresql_end_to_end(monkeypatch):
                 s.clear();s["user"]={"email":email,"name":"Synthetic user","picture":""}
         def token(client):
             with client.session_transaction() as s:return s["grammar_csrf"]
-        def register(client,child=""):
+        def register(client,child="",plan="monthly"):
             assert client.get("/grammar/"+("?child="+child if child else "")).status_code==200
-            return client.post("/grammar/register"+("?child="+child if child else ""),data={"csrf":token(client)})
+            return client.post("/grammar/register"+("?child="+child if child else ""),data={"csrf":token(client),"plan":plan})
         def take(client,child="",mode="full",answers=None):
             query="?mode="+mode+("&child="+child if child else "")
             response=client.get("/grammar/test/A1/1"+query)
@@ -108,6 +115,14 @@ def test_isolated_postgresql_end_to_end(monkeypatch):
         assert admin.get("/grammar/admin").status_code==200
         assert admin.post("/grammar/admin/import",data={"csrf":token(admin),"curriculum":(io.BytesIO(archive(curriculum())),"academy.zip")}).status_code==302
         with db._conn() as conn,conn.cursor() as cur:assert storage.imported(cur)==set(core.LEVELS)
+        assert admin.post("/grammar/admin/import",data={"csrf":token(admin),"curriculum":(io.BytesIO(archive(curriculum())),"academy.zip")}).status_code==302
+        for slug in ("dzaky","hadziq","fiori","hazel"):
+            assert register(admin,slug).status_code==302
+            assert admin.get("/grammar/level/A1?child="+slug).status_code==200
+        with db._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT child_slug FROM grammar_members WHERE child_slug IS NOT NULL ORDER BY child_slug")
+            assert {r[0] for r in cur.fetchall()}=={"dzaky","hadziq","fiori","hazel"}
+            cur.execute("SELECT count(*) FROM learning_results"); assert cur.fetchone()[0]==0
 
         public=module.app.test_client();login(public,"learner@example.test")
         assert register(public).status_code==302
@@ -118,12 +133,39 @@ def test_isolated_postgresql_end_to_end(monkeypatch):
         with db._conn() as conn,conn.cursor() as cur:
             cur.execute("SELECT member_key FROM grammar_members WHERE email='learner@example.test'")
             key=cur.fetchone()[0]
-        payment={"csrf":token(admin),"key":key,"reference":"test-receipt-001","verified":"yes"}
+        payment={"csrf":token(admin),"key":key,"reference":"test-receipt-001","verified":"yes","plan":"monthly"}
         assert admin.post("/grammar/admin/activate",data=payment).status_code==302
-        with db._conn() as conn,conn.cursor() as cur: expires=storage.member(cur,key)["expires"]
+        with db._conn() as conn,conn.cursor() as cur:
+            expires=storage.member(cur,key)["expires"]
+            cur.execute("SELECT amount,plan, expires_at-approved_at FROM grammar_payments WHERE reference='test-receipt-001'")
+            amount,plan,duration=cur.fetchone()
+            assert (amount,plan)==(10000,"monthly") and 27<=duration.days<=31
         assert admin.post("/grammar/admin/activate",data=payment).status_code==302
         with db._conn() as conn,conn.cursor() as cur:
             assert storage.member(cur,key)["expires"]==expires
+        # Cancellation does not delete progress or shorten the paid term.
+        assert public.post("/grammar/subscription/cancel",data={"csrf":token(public),"confirm":"yes"}).status_code==302
+        assert public.get("/grammar/level/A1").status_code==200
+        with db._conn() as conn,conn.cursor() as cur:
+            m=storage.member(cur,key)
+            assert m["cancelled"] and m["expires"]==expires
+        assert admin.post("/grammar/admin/activate",data={**payment,"reference":"test-cancelled"}).status_code==302
+        with db._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM grammar_payments")
+            assert cur.fetchone()[0]==1
+        assert public.post("/grammar/subscription/plan",data={"csrf":token(public),"plan":"annual"}).status_code==302
+        # Stale monthly approval must not be accepted after plan change.
+        assert admin.post("/grammar/admin/activate",data={**payment,"reference":"test-stale"}).status_code==302
+        annual={**payment,"reference":"test-annual","plan":"annual"}
+        assert admin.post("/grammar/admin/activate",data=annual).status_code==302
+        with db._conn() as conn,conn.cursor() as cur:
+            m=storage.member(cur,key)
+            assert m["cancelled"] is None and m["plan"]=="annual"
+            assert 365<=(m["expires"]-expires).days<=366
+            cur.execute("SELECT amount,plan FROM grammar_payments WHERE reference='test-annual'")
+            assert cur.fetchone()==(100000,"annual")
+            cur.execute("SELECT count(*) FROM grammar_payments")
+            assert cur.fetchone()[0]==2
         assert public.get("/grammar/level/A1").status_code==200
         assert public.get("/grammar/chapter/A1/1").status_code==200
         url,body=take(public)
@@ -153,6 +195,8 @@ def test_isolated_postgresql_end_to_end(monkeypatch):
         with db._conn() as conn,conn.cursor() as cur:
             assert storage.chapter_progress(cur,"family:dzaky","A1",1)["best"]==100
             cur.execute("SELECT count(*) FROM learning_results"); assert cur.fetchone()[0]==2
+            for slug in ("hadziq","fiori","hazel"):
+                assert storage.progress(cur,"family:"+slug)==[]
         server.cleanup()
 
 def test_authenticated_views_and_ticket_without_db(monkeypatch):
@@ -174,7 +218,7 @@ def test_authenticated_views_and_ticket_without_db(monkeypatch):
     monkeypatch.setattr(storage,"progress",lambda cur,key:[])
     monkeypatch.setattr(storage,"curriculum",lambda cur,level:curriculum()[level])
     monkeypatch.setattr(storage,"chapter_progress",lambda *a:None)
-    monkeypatch.setattr(storage,"member",lambda cur,key,lock=False:{"key":key,"name":"Learner","child":None,"active":True,"expires":__import__("datetime").datetime.now()})
+    monkeypatch.setattr(storage,"member",lambda cur,key,lock=False:{"key":key,"name":"Learner","child":None,"active":True,"expires":__import__("datetime").datetime.now(),"plan":"monthly","cancelled":None})
     monkeypatch.setattr(storage,"save",lambda cur,m,level,ch,ticket,answers:core.grade(ch,ticket["indices"],answers))
     module.app.config.update(TESTING=True,SECRET_KEY="mock-test-secret")
     c=module.app.test_client()
@@ -189,3 +233,9 @@ def test_authenticated_views_and_ticket_without_db(monkeypatch):
     assert response.status_code==200 and response.get_json()["score"]==70
     with c.session_transaction() as s:s["user"]={**s["user"],"email":"another@example.test"}
     assert c.post("/grammar/submit/A1/1",json={"csrf":csrf,"ticket":ticket,"answers":[0]*10}).status_code==403
+
+
+def test_subscription_plans():
+    assert core.PLANS["monthly"]["amount"]==10000
+    assert core.PLANS["annual"]["amount"]==100000
+    assert 12*core.PLANS["monthly"]["amount"]-core.PLANS["annual"]["amount"]==20000

@@ -4,6 +4,7 @@ All writes are in the caller's transaction; no public student records.
 import uuid
 import json
 import hashlib
+from .core import PLANS
 
 def schema(cur):
     cur.execute("""
@@ -19,13 +20,21 @@ def schema(cur):
         child_slug TEXT UNIQUE,
         display_name TEXT NOT NULL,
         expires_at TIMESTAMPTZ,
+        selected_plan TEXT NOT NULL DEFAULT 'monthly' CHECK (selected_plan IN ('monthly','annual')),
+        cancelled_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         CHECK ((email IS NOT NULL) <> (child_slug IS NOT NULL))
       );
       CREATE TABLE IF NOT EXISTS grammar_payments (
         reference TEXT PRIMARY KEY,
         member_key TEXT NOT NULL REFERENCES grammar_members(member_key),
-        amount INTEGER NOT NULL CHECK (amount = 10000),
+        amount INTEGER NOT NULL,
+        plan TEXT NOT NULL,
+        CONSTRAINT grammar_payments_plan_amount_check CHECK (
+           (plan = 'monthly' AND amount = 10000) OR
+           (plan = 'annual' AND amount = 100000) OR
+           (plan = 'legacy_annual' AND amount = 10000)
+        ),
         approved_by TEXT NOT NULL,
         approved_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         expires_at TIMESTAMPTZ NOT NULL
@@ -51,6 +60,26 @@ def schema(cur):
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
     """)
+    # Upgrade the earlier preview schema without rewriting balances or results.
+    cur.execute("""SELECT EXISTS (SELECT 1 FROM pg_constraint
+                    WHERE conrelid='grammar_payments'::regclass
+                    AND conname='grammar_payments_plan_amount_check')""")
+    if not cur.fetchone()[0]:
+        cur.execute("SELECT pg_advisory_xact_lock(38261109)")
+        cur.execute("""ALTER TABLE grammar_members
+                           ADD COLUMN IF NOT EXISTS selected_plan TEXT NOT NULL DEFAULT 'monthly'
+                           CHECK (selected_plan IN ('monthly','annual'));
+                       ALTER TABLE grammar_members ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ;
+                       ALTER TABLE grammar_payments ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'legacy_annual';
+                       ALTER TABLE grammar_payments DROP CONSTRAINT IF EXISTS grammar_payments_amount_check;
+                       DO $$ BEGIN
+                         ALTER TABLE grammar_payments ADD CONSTRAINT grammar_payments_plan_amount_check
+                           CHECK ((plan='monthly' AND amount=10000) OR
+                                  (plan='annual' AND amount=100000) OR
+                                  (plan='legacy_annual' AND amount=10000));
+                       EXCEPTION WHEN duplicate_object THEN NULL;
+                       END $$;
+                    """)
 
 def imported(cur):
     cur.execute("SELECT level FROM grammar_curriculum")
@@ -76,17 +105,34 @@ def import_curriculum(cur, levels):
 
 def member(cur, key, lock=False):
     cur.execute("""SELECT member_key, display_name, child_slug, expires_at,
-                   (child_slug IS NOT NULL OR coalesce(expires_at > now(), false))
+                   (child_slug IS NOT NULL OR coalesce(expires_at > now(), false)),selected_plan,cancelled_at
                    FROM grammar_members WHERE member_key=%s""" + (" FOR UPDATE" if lock else ""), (key,))
     row = cur.fetchone()
     if row:
-        return dict(zip(("key","name","child","expires","active"),row))
+        return dict(zip(("key","name","child","expires","active","plan","cancelled"),row))
     return None
 
-def register(cur, ident):
-    cur.execute("""INSERT INTO grammar_members(member_key,email,child_slug,display_name)
-                   VALUES (%s,%s,%s,%s) ON CONFLICT (member_key) DO NOTHING""",
-                (ident["key"], ident["email"], ident["child"], ident["name"]))
+def register(cur, ident, plan="monthly"):
+    if plan not in PLANS:
+        raise ValueError("Pilih paket yang valid.")
+    cur.execute("""INSERT INTO grammar_members(member_key,email,child_slug,display_name,selected_plan)
+                   VALUES (%s,%s,%s,%s,%s) ON CONFLICT (member_key) DO NOTHING""",
+                (ident["key"], ident["email"], ident["child"], ident["name"],plan))
+
+def select_plan(cur,key,plan):
+    if plan not in PLANS:
+        raise ValueError("Pilih paket yang valid.")
+    cur.execute("""UPDATE grammar_members SET selected_plan=%s,cancelled_at=NULL
+                   WHERE member_key=%s AND child_slug IS NULL RETURNING member_key""",(plan,key))
+    if not cur.fetchone():
+        raise ValueError("Daftar terlebih dahulu.")
+
+def cancel(cur,key):
+    # Cancel future manual renewal; preserve already-paid access and progress.
+    cur.execute("""UPDATE grammar_members SET cancelled_at=coalesce(cancelled_at,now())
+                   WHERE member_key=%s AND child_slug IS NULL RETURNING member_key""",(key,))
+    if not cur.fetchone():
+        raise ValueError("Peserta belum terdaftar.")
 
 def progress(cur, key):
     cur.execute("""SELECT level,chapter,best_score,last_score,wrong_indices
@@ -100,19 +146,26 @@ def chapter_progress(cur, key, level, chapter):
     row=cur.fetchone()
     return dict(zip(("best","last","wrong","full_attempt"),row)) if row else None
 
-def approve(cur, key, ref, admin_email):
-    """Admin confirms actual receipt offline. Unique receipt prevents double extension."""
+def approve(cur, key, ref, admin_email, expected_plan):
+    """Admin confirms actual receipt offline for the selected package.
+    Existing paid time is preserved across upgrades, cancellation and renewal.
+    """
     m=member(cur,key,lock=True)
     if not m or m["child"]:
         raise ValueError("Peserta umum tidak ditemukan.")
+    if m["cancelled"]:
+        raise ValueError("Peserta membatalkan langganan. Minta peserta memilih paket kembali.")
+    if expected_plan not in PLANS or m["plan"]!=expected_plan:
+        raise ValueError("Paket pilihan peserta berubah. Muat ulang halaman admin.")
+    plan=PLANS[expected_plan]
     cur.execute("SELECT 1 FROM grammar_payments WHERE reference=%s", (ref,))
     if cur.fetchone():
         raise ValueError("Referensi pembayaran sudah digunakan.")
-    cur.execute("""UPDATE grammar_members SET expires_at=greatest(coalesce(expires_at,now()),now())+interval '1 year'
-                   WHERE member_key=%s RETURNING expires_at""", (key,))
+    cur.execute("""UPDATE grammar_members SET expires_at=greatest(coalesce(expires_at,now()),now())+%s::interval
+                   WHERE member_key=%s RETURNING expires_at""", (plan["interval"],key))
     expires=cur.fetchone()[0]
-    cur.execute("""INSERT INTO grammar_payments(reference,member_key,amount,approved_by,expires_at)
-                   VALUES (%s,%s,10000,%s,%s)""", (ref,key,admin_email,expires))
+    cur.execute("""INSERT INTO grammar_payments(reference,member_key,amount,plan,approved_by,expires_at)
+                   VALUES (%s,%s,%s,%s,%s,%s)""", (ref,key,plan["amount"],expected_plan,admin_email,expires))
     return expires
 
 def record_family_result(cur, child, level, chapter, attempt_id, result, answers):

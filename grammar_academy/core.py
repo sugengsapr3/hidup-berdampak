@@ -9,7 +9,10 @@ LEVELS = {"A1": ("Beginner", 34), "A2": ("Elementary", 32),
           "B1": ("Intermediate", 39), "B2": ("Upper Intermediate", 37),
           "C1": ("Advanced", 30), "C2": ("Proficiency", 20)}
 TOTAL = sum(n for _, n in LEVELS.values())
-PRICE = 10000
+PLANS = {
+    "monthly": {"label":"Bulanan","amount":10000,"price":"Rp10.000","period":"bulan","interval":"1 month"},
+    "annual": {"label":"Tahunan","amount":100000,"price":"Rp100.000","period":"tahun","interval":"1 year"},
+}
 PASS = 80
 MASTERY = 90
 
