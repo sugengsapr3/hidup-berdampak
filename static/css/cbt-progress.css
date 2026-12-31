@@ -6,7 +6,7 @@
 .cbt-progress--remedial{background:#3c2b18;border-color:#ad7a3d;color:#ffd18a}
 .cbt-progress--new{background:#233144;border-color:#4b617d;color:#d5e2f2}
 .cbt-progress--unknown,.cbt-progress--untracked{color:#c6d1e0}
-.cbt-progress-hint{font-size:12px;color:#b4c4d8;margin:6px 0 14px}
-.cbt-progress-hint a{color:#ffc34f;text-decoration:underline}
+.cbt-progress-hint{font-size:12px;color:var(--hb-muted,#b4c4d8);margin:6px 0 14px}
+.cbt-progress-hint a{color:var(--hb-accent,#ffc34f);text-decoration:underline}
 
 .cbt-progress--in_progress{background:#173553;border-color:#5796d6;color:#bfe1ff}

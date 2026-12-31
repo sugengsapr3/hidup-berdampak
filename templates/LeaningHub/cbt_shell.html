@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-hb-theme="{{ 'mocha' if child == 'Dzaky' else 'burgundy' }}" data-hb-default-theme="{{ 'mocha' if child == 'Dzaky' else 'burgundy' }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }} — HIDUP BERDAMPAK</title>
+{% include "_family_theme_head.html" %}
 <style>
-body{font-family:system-ui;background:#0d1420;color:#f5f8ff;margin:0}
-header{padding:12px 20px;background:#17243d;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-header small{color:#bfcee6} .back-link{margin-left:auto;display:inline-block;padding:8px 12px;border:1px solid #f4c566;border-radius:8px;color:#17243d;background:#f4c566;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap} .back-link:hover,.back-link:focus-visible{background:#ffe19b;outline:2px solid #fff;outline-offset:2px} #launch{margin:24px auto;max-width:580px;padding:24px;background:#17243d;border-radius:12px}#launch button,#new-session{background:#f4c566;border:0;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}iframe[hidden],#launch[hidden],#new-session[hidden]{display:none}iframe{display:block;width:100%;height:calc(100vh - 58px);border:0;background:white}
+body{font-family:system-ui;background:var(--hb-bg);color:var(--hb-text);margin:0}
+header{padding:12px 20px;background:var(--hb-panel);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+header small{color:var(--hb-muted)} .back-link{margin-left:auto;display:inline-block;padding:8px 12px;border:1px solid var(--hb-accent);border-radius:8px;color:var(--hb-accent-ink);background:var(--hb-accent);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap} .back-link:hover,.back-link:focus-visible{background:var(--hb-accent-hover);outline:2px solid #fff;outline-offset:2px} #launch{margin:24px auto;max-width:580px;padding:24px;background:var(--hb-panel);border-radius:12px}#launch button,#new-session{color:var(--hb-accent-ink);background:var(--hb-accent);border:0;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}iframe[hidden],#launch[hidden],#new-session[hidden]{display:none}iframe{display:block;width:100%;height:calc(100vh - 58px);border:0;background:white}
 #notice{display:none;position:fixed;bottom:15px;left:15px;right:15px;margin:auto;max-width:600px;border-radius:10px;padding:14px 18px;background:#183961;color:white;box-shadow:0 8px 24px #0005}
 </style></head>
 <body>
