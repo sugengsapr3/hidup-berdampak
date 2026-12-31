@@ -196,6 +196,7 @@
     <section class="admin-section" aria-labelledby="admin-heading">
       <div class="admin-heading"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 6v5c0 5.1 3.4 8.4 8 10 4.6-1.6 8-4.9 8-10V6l-8-3Zm-3 9 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h2 id="admin-heading">Family &amp; platform tools</h2><p>Shortcuts untuk pengelolaan keluarga.</p></div></div>
       <nav class="admin-links" aria-label="Administrative shortcuts">
+        <a class="admin-link" href="{{ url_for('tka.home') }}"><span>TKA Preparation Center</span><span aria-hidden="true">↗</span></a>
         <a class="admin-link" href="{{ url_for('parent_learning_dashboard') }}"><span>Parent Learning Dashboard</span><span aria-hidden="true">↗</span></a>
         <a class="admin-link" href="{{ url_for('cbt_library.manager') }}"><span>Upload / Kelola CBT HTML</span><span aria-hidden="true">↗</span></a>
         <a class="admin-link" href="{{ url_for('admin_home') }}"><span>Admin Panel</span><span aria-hidden="true">↗</span></a>
@@ -209,3 +210,4 @@
   </footer>
 </body>
 </html>
+

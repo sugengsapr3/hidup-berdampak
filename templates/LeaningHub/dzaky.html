@@ -118,7 +118,7 @@ a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/cbt-progress.css') }}">
 </head>
 <body>
-<header><nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a><span aria-hidden="true">/</span><span>Dzaky</span></nav></header>
+<header><nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a><span aria-hidden="true">/</span><span>Dzaky</span>{% if progress_visible %}<a href="{{ url_for('tka.home') }}#dzaky">TKA Preparation Center</a>{% endif %}</nav></header>
 
 <main class="wrap">
   <div class="intro">
@@ -317,3 +317,4 @@ a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </main>
 </body>
 </html>
+

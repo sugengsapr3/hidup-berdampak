@@ -36,6 +36,9 @@ app.register_blueprint(habit_checkout_bp)
 from cbt_library import bp as cbt_library_bp
 app.register_blueprint(cbt_library_bp)
 
+from tka_center import bp as tka_bp
+app.register_blueprint(tka_bp)
+
 # Admin-only question bank: generate, review and publish CBT exams.
 from question_generator import bp as question_generator_bp
 app.register_blueprint(question_generator_bp)
@@ -228,9 +231,10 @@ def learninghub_home():
                     FROM cbt_html_packages
                     WHERE child_slug IN (%s, %s, %s, %s)
                       AND published = TRUE
+                      AND (%s OR COALESCE(answer_keys->>'tka_private','false') <> 'true')
                     GROUP BY child_slug
                     """,
-                    student_slugs,
+                    (*student_slugs, is_admin()),
                 )
                 rows = cur.fetchall()
 
@@ -271,7 +275,10 @@ def learninghub_home():
         except Exception:
             app.logger.exception("Gagal memuat ringkasan CBT Learning Hub")
 
-    return render_template("LeaningHub/home.html", cbt_stats=cbt_stats)
+    response = make_response(render_template("LeaningHub/home.html", cbt_stats=cbt_stats))
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Vary"] = "Cookie"
+    return response
 
 
 @app.route("/generasi-berdampak/<slug>/learninghub")
@@ -320,6 +327,7 @@ def learninghub_child(slug):
                         SELECT id, title, answer_keys IS NOT NULL
                         FROM cbt_html_packages
                         WHERE child_slug = %s AND published = TRUE
+                          AND COALESCE(answer_keys->>'tka_private','false') <> 'true'
                         ORDER BY created_at DESC
                     """, (slug,))
                     cbt_exams = [
@@ -1367,3 +1375,4 @@ def not_found(e):
 
 if __name__ == "__main__":
     app.run(debug=True)
+

@@ -9,7 +9,7 @@ header small{color:#bfcee6} .back-link{margin-left:auto;display:inline-block;pad
 #notice{display:none;position:fixed;bottom:15px;left:15px;right:15px;margin:auto;max-width:600px;border-radius:10px;padding:14px 18px;background:#183961;color:white;box-shadow:0 8px 24px #0005}
 </style></head>
 <body>
-<header><strong>{{ title }}</strong><small>{{ child }}{% if not integrated %} · HTML lama: hasil belum terhubung dashboard{% endif %}</small>{% if track_session %}<small id="live-session-status" role="status"></small><button id="new-session" hidden type="button" onclick="location.reload()">Mulai sesi baru</button>{% endif %}{% if child == "Hadziq" %}<a class="back-link" href="/generasi-berdampak/hadziq/learninghub" onclick="return confirm('Kembali ke Learning Hub? Jika ujian sedang berlangsung, jawaban yang belum diselesaikan dapat hilang.')">← Kembali ke Learning Hub</a>{% endif %}</header>
+<header><strong>{{ title }}</strong><small>{{ child }}{% if not integrated %} · HTML lama: hasil belum terhubung dashboard{% endif %}</small>{% if track_session %}<small id="live-session-status" role="status"></small><button id="new-session" hidden type="button" onclick="location.reload()">Mulai sesi baru</button>{% endif %}{% if private_tka|default(false) %}<a class="back-link" href="{{url_for('tka.home')}}" onclick="return confirm('Kembali ke TKA Center? Jawaban yang belum diselesaikan dapat hilang.')">← TKA Center</a>{% elif child == "Hadziq" %}<a class="back-link" href="/generasi-berdampak/hadziq/learninghub" onclick="return confirm('Kembali ke Learning Hub? Jika ujian sedang berlangsung, jawaban yang belum diselesaikan dapat hilang.')">← Kembali ke Learning Hub</a>{% endif %}</header>
 {% if track_session %}<section id="launch"><h2>Mulai sesi CBT</h2><p>Status pengerjaan akan tercatat ketika sesi dimulai. Ikuti petunjuk ujian pada halaman selanjutnya.</p><button id="launch-btn" type="button">Mulai sesi CBT →</button></section>{% endif %}
 <iframe id="cbt-frame" title="CBT" sandbox="allow-scripts allow-modals" referrerpolicy="no-referrer" {% if track_session %}hidden data-src{% else %}src{% endif %}="{{ url_for('cbt_library.content',exam_id=exam_id) }}"></iframe>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -104,3 +104,4 @@ window.addEventListener('message',async function(event){
  finally{inFlight=false;}
 });
 </script></body></html>
+

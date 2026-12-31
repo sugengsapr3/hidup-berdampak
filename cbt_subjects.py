@@ -16,7 +16,7 @@ SUBJECT_CODES = {
 }
 SUBJECT_ORDER = list(SUBJECT_CODES.values())
 # Analytical metadata can also represent verified language examinations.
-ALLOWED_QUESTION_SUBJECTS = (*SUBJECT_ORDER, *CORE_SUBJECTS, "Bahasa Arab")
+ALLOWED_QUESTION_SUBJECTS = (*SUBJECT_ORDER, *CORE_SUBJECTS, "Bahasa Arab", "Ekonomi", "Geografi")
 KNOWN_PATTERNS = {
     "Dasar": "P"*15 + "I"*15 + "M"*20 + "S"*20 + "E"*20 + "T"*10,
     "Bertahap": "PPPPPPPPIIIIIIIIMMMMMMMMMMSSSSSSSSSSEEEEEEEEEETTTTPPPPIIIIMMMMMMSSSSSSEEEEEETTTTPPPIIIMMMMSSSSEEEETT",
@@ -70,3 +70,4 @@ def insert_subject_scores(cur, result_id, manifest, answers):
             VALUES (%s,%s,%s,%s) ON CONFLICT (result_id,subject) DO NOTHING
         """, (result_id, subject, correct, total))
     return True
+
