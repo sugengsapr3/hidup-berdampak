@@ -14,6 +14,7 @@
       <p class="auth-sub">{{ current_user.email if current_user else '' }}</p>
       <div class="auth-providers" style="margin-top:20px;">
         <a href="{{ url_for('courses') }}" class="btn btn-gold" style="width:100%;">Jelajahi Kelas</a>
+        <a href="{{ url_for('grammar.home') }}" class="auth-btn">English Grammar Mastery Academy →</a>
         <a href="{{ url_for('logout') }}" class="auth-btn">Keluar</a>
       </div>
     </div>

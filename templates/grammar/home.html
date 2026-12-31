@@ -1,0 +1,54 @@
+{% extends "grammar/layout.html" %}
+{% block academy %}
+<section class="hero">
+  <div><p class="eyebrow">Hidup Berdampak · English Academy</p>
+    <h1>Grammar dari nol hingga mahir.</h1>
+    <p>Belajar bertahap dari A1 sampai C2 melalui konsep bilingual, contoh penggunaan, CBT per bab, dan remedial otomatis.</p>
+    <div class="row"><strong>6 level</strong> · <strong>192 bab</strong> · <strong>1.920 soal</strong></div>
+  </div>
+  <div class="panel">
+    {% if member and member.active %}
+      <p class="eyebrow">Akses aktif</p><h2>{{ member.name }}</h2>
+      {% if member.child %}<p>Akses keluarga — gratis.</p>{% else %}<p>Aktif sampai {{ member.expires.strftime('%d %B %Y') }} (UTC).</p>{% endif %}
+      {% if ready %}<a class="btn" href="#levels">Mulai belajar</a>{% else %}<p class="notice">Kurikulum belum tersedia. Tunggu impor admin.</p>{% endif %}
+    {% elif unavailable %}
+      <h2>Academy sedang tidak tersedia</h2><p>Koneksi database belum aktif. Tidak ada progres atau nilai yang dianggap tersimpan.</p>
+    {% else %}
+      <div class="price">Rp10.000 <small>/ tahun</small></div>
+      <p>Akses 12 bulan, seluruh level A1–C2. Tanpa perpanjangan otomatis.</p>
+      {% if not current_user %}
+        <a class="btn" href="{{ url_for('login') }}">Masuk / daftar dengan Google</a>
+      {% elif member %}
+        <div class="notice">{% if member.expires %}Langganan berakhir {{ member.expires.strftime('%d %B %Y') }} (UTC).{% else %}Pendaftaran sudah tercatat.{% endif %} Menunggu aktivasi oleh pengelola setelah pembayaran diverifikasi. Pembayaran online belum tersedia; jangan transfer sebelum mendapat petunjuk resmi dari pengelola.</div>
+      {% else %}
+        <form action="{{ url_for('grammar.register',child=child) }}" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <p class="small">Akun: <strong>{{ name }}</strong>. Nama dan email akun digunakan untuk keanggotaan dan penyimpanan progres pribadi.</p>
+          <button class="btn" type="submit">{% if child %}Daftarkan profil keluarga (gratis){% else %}Daftar Academy{% endif %}</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% if choices %}
+<section class="panel"><h2>Profil keluarga</h2><p class="muted">Pilih profil yang berhak Anda akses. Setiap profil memiliki progres CBT tersendiri.</p><div class="row">
+{% for profile in choices %}<a class="btn alt" href="{{ url_for('grammar.home', child=profile.slug) }}">{{ profile.name }}</a>{% endfor %}
+{% if child %}<a href="{{ url_for('grammar.home') }}">Akun umum saya</a>{% endif %}
+</div></section>
+{% endif %}
+{% if is_admin %}<p class="spaced"><a href="{{ url_for('grammar.admin_view') }}">Dashboard admin — peserta & aktivasi langganan →</a></p>{% endif %}
+<section class="spaced" id="levels">
+<h2>Jalur belajar A1–C2</h2>
+{% if member and member.active %}
+{% set ns=namespace(passed=0,mastered=0,attempted=0) %}
+{% for lv,s in summary.items() %}{% set ns.passed=ns.passed+s.passed %}{% set ns.mastered=ns.mastered+s.mastered %}{% set ns.attempted=ns.attempted+s.attempted %}{% endfor %}
+<div class="panel"><div class="between"><div><strong>{{ ns.passed }} / {{ total }} bab lulus</strong><p class="muted">{{ ns.attempted }} diuji · {{ ns.mastered }} penguasaan ≥90%</p></div><strong>{{ (100*ns.passed/total)|round(1) }}%</strong></div><progress value="{{ ns.passed }}" max="{{ total }}"></progress></div>
+{% endif %}
+<div class="grid">
+{% for lv,s in summary.items() %}
+<article class="level"><div class="levelmark">{{ lv }}</div><h3>{{ s.title }}</h3><p class="muted">{{ s.total }} bab · {{ s.total*10 }} soal</p>
+{% if member and member.active and ready %}<progress value="{{ s.passed }}" max="{{ s.total }}"></progress><p class="small">{{ s.passed }} lulus · {{ s.mastered }} mastery</p><a class="btn alt" href="{{ url_for('grammar.level_view',level=lv,child=child) }}">Buka level</a>{% endif %}
+</article>{% endfor %}</div>
+</section>
+<section class="grid two"><article class="panel"><h3>Konsep → praktik</h3><p>Pelajari aturan, rumus, contoh dan kesalahan umum, lalu jawab 10 soal dengan komposisi 2 mudah, 4 sedang, 4 sulit.</p></article><article class="panel"><h3>CBT → remedial</h3><p>Nilai minimal 80%, mastery 90%. Soal yang salah dapat diulang. Nilai penuh hanya berubah setelah mengulang CBT lengkap.</p></article></section>
+{% endblock %}

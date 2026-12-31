@@ -1,0 +1,47 @@
+{% extends "grammar/layout.html" %}
+{% block academy %}
+<div class="lesson">
+<p><a href="{{ url_for('grammar.chapter_view',level=level,number=ch.id,child=child) }}">← Kembali ke konsep</a></p>
+<p class="eyebrow">{{ level }} · {{ 'Remedial' if mode=='remedial' else 'CBT' }} · Bab {{ ch.id }}</p><h1>{{ ch.title }}</h1>
+<div class="meterbar between"><span><strong id="answered">0</strong> / {{ questions|length }} dijawab</span><span class="timer" id="timer" aria-label="Sisa waktu">—</span></div>
+<form id="quiz">
+{% for q in questions %}
+<fieldset class="question"><legend>{{ loop.index }}. {{ q.prompt }}</legend><p class="small muted">{{ q.difficulty }}</p>
+{% set i=loop.index0 %}{% for value,option in q.options %}<label class="option"><input type="radio" name="q{{ i }}" value="{{ value }}"> {{ option }}</label>{% endfor %}</fieldset>
+{% endfor %}
+<button class="btn" id="submit" type="submit">Simpan &amp; lihat hasil</button><p class="notice" id="error" hidden role="alert"></p>
+</form>
+<section class="panel" id="result" hidden aria-live="polite"><h2>Hasil CBT</h2><div class="price" id="score"></div><p id="summary"></p><div id="feedback"></div><a class="btn" href="{{ url_for('grammar.chapter_view',level=level,number=ch.id,child=child) }}">Kembali ke bab / remedial</a></section>
+</div>
+<script>
+(()=>{
+ const count={{ questions|length }}, seconds={{ seconds }}, ticket={{ ticket|tojson }}, csrf={{ csrf|tojson }},
+ endpoint={{ url_for('grammar.submit',level=level,number=ch.id,child=child)|tojson }};
+ const form=document.getElementById('quiz'), btn=document.getElementById('submit'), error=document.getElementById('error'), timer=document.getElementById('timer');
+ const deadline=Date.now()+seconds*1000; let busy=false,done=false,frozen=null,timedOut=false;
+ function answers(){return Array.from({length:count},(_,i)=>{const v=form.querySelector('input[name="q'+i+'"]:checked');return v?Number(v.value):null;});}
+ function update(){document.getElementById('answered').textContent=answers().filter(x=>x!==null).length;}
+ form.addEventListener('change',update);
+ function tick(){let left=Math.max(0,Math.ceil((deadline-Date.now())/1000));timer.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left===0&&!done&&!timedOut){timedOut=true;send(true);}}
+ async function send(auto=false){
+   if(busy||done) return;
+   if(!frozen){frozen=answers();if(!auto&&frozen.some(x=>x===null)){frozen=null;error.hidden=false;error.textContent='Jawab seluruh soal sebelum mengirim.';return;}form.querySelectorAll('input').forEach(i=>i.disabled=true);}
+   busy=true;btn.disabled=true;error.hidden=true;
+   try{
+     const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket,csrf,answers:frozen})});
+     const data=await response.json().catch(()=>({error:'Tidak dapat menyimpan hasil. Coba lagi.'}));
+     if(!response.ok) throw new Error(data.error||'Gagal menyimpan.');
+     done=true;clearInterval(interval);form.hidden=true;document.getElementById('result').hidden=false;
+     document.getElementById('score').textContent=data.score+'%';
+     document.getElementById('summary').textContent=data.correct_count+'/'+data.total+' benar · '+(data.mode==='remedial'?'Remedial tersimpan; nilai CBT lengkap tidak berubah.':data.score>=90?'Mastery':data.score>=80?'Lulus':'Perlu remedial');
+     const feedback=document.getElementById('feedback');
+     data.feedback.forEach(r=>{const div=document.createElement('div');div.className='feedback';const title=document.createElement('strong');title.className=r.ok?'ok':'bad';title.textContent=(r.ok?'Benar: ':'Salah: ')+r.prompt;div.append(title);for(const value of ['Jawaban Anda: '+r.chosen,'Jawaban benar: '+r.correct,r.explanation]){const p=document.createElement('p');p.textContent=value;div.append(p);}feedback.append(div);});
+     document.getElementById('result').scrollIntoView({behavior:'smooth'});
+   }catch(e){error.textContent=e.message+' Jawaban dipertahankan untuk kirim ulang.';error.hidden=false;btn.disabled=false;}
+   finally{busy=false;}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();send(timedOut);});
+ const interval=setInterval(tick,1000);tick();update();
+})();
+</script>
+{% endblock %}

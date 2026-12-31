@@ -69,6 +69,11 @@ def is_admin():
     return bool(current_email()) and current_email() in ADMIN_EMAILS
 
 
+from grammar_academy import bp as grammar_bp
+app.extensions["grammar_admin_check"] = is_admin
+app.register_blueprint(grammar_bp)
+
+
 def can_edit_child(child):
     """True bila user boleh mengedit anak ini: admin, atau pemilik (owner_email)."""
     if is_admin():
@@ -369,10 +374,11 @@ def delete_learning_test_result(result_id):
         abort(503)
     try:
         with db._conn() as conn, conn.cursor() as cur:
-            cur.execute("DELETE FROM learning_results WHERE id = %s RETURNING id", (result_id,))
+            cur.execute("""DELETE FROM learning_results WHERE id = %s
+                           AND coalesce(quiz_title,'') NOT LIKE 'Grammar Academy %%' RETURNING id""", (result_id,))
             removed = cur.fetchone()
             conn.commit()
-        flash("Hasil ujian terpilih berhasil dihapus." if removed else "Hasil ujian tidak ditemukan.", "success" if removed else "warning")
+        flash("Hasil ujian terpilih berhasil dihapus." if removed else "Hasil ujian tidak ditemukan atau dikelola oleh Grammar Academy.", "success" if removed else "warning")
     except Exception:
         app.logger.exception("Gagal menghapus hasil ujian dari dashboard")
         flash("Gagal menghapus hasil ujian. Coba lagi.", "error")
@@ -820,7 +826,7 @@ def auth_google_callback():
         flash("Gagal masuk dengan Google. Silakan coba lagi.", "error")
         return redirect(url_for("login"))
 
-    if not info.get("email"):
+    if not info.get("email") or info.get("email_verified") is not True:
         flash("Tidak bisa membaca data akun Google.", "error")
         return redirect(url_for("login"))
 
@@ -1367,3 +1373,4 @@ def not_found(e):
 
 if __name__ == "__main__":
     app.run(debug=True)
+

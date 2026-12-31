@@ -1,0 +1,23 @@
+.ga{max-width:1120px;margin:0 auto;padding:34px 18px 70px;color:var(--hb-text);font-family:Inter,system-ui,sans-serif;line-height:1.6}
+.ga h1,.ga h2,.ga h3{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;color:var(--hb-text);letter-spacing:-.035em;line-height:1.18;margin:0 0 12px}
+.ga h1{font-size:clamp(31px,5vw,57px)}.ga h2{font-size:clamp(22px,3vw,29px)}.ga h3{font-size:20px}
+.ga p{margin:0 0 14px}.ga .muted{color:var(--hb-muted)}.ga .small{font-size:13px}.ga .eyebrow{color:var(--hb-accent);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:1.7px}
+.ga .hero,.ga .panel,.ga .level,.ga .question{background:var(--hb-panel);border:1px solid var(--hb-line);border-radius:18px;padding:23px}
+.ga .hero{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:center;margin-bottom:24px;padding:clamp(24px,4vw,46px);background:linear-gradient(130deg,var(--hb-panel),var(--hb-raised))}
+.ga .price{font-size:46px;font-weight:850;letter-spacing:-.06em;line-height:1.2}.ga .price small{font-size:15px;letter-spacing:0;font-weight:500;color:var(--hb-muted)}
+.ga .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:15px 0 28px}.ga .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ga .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 18px;color:var(--hb-accent-ink);background:var(--hb-accent);border:1px solid var(--hb-accent);font:inherit;font-weight:800;text-decoration:none;cursor:pointer;min-height:44px}
+.ga .btn:hover{background:var(--hb-accent-hover)}.ga .btn.alt{background:transparent;color:var(--hb-accent);border-color:var(--hb-line)}
+.ga .btn:disabled{opacity:.5;cursor:not-allowed}.ga a:not(.btn){color:var(--hb-accent)}
+.ga .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ga .between{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ga .panel+.panel{margin-top:15px}.ga .levelmark{font-size:35px;font-weight:900;color:var(--hb-accent);line-height:1.2}.ga progress{width:100%;height:10px;accent-color:var(--hb-accent)}
+.ga .notice{border-left:4px solid var(--hb-accent);padding:12px 16px;background:var(--hb-raised);border-radius:8px;margin:14px 0;color:var(--hb-text)}
+.ga .chapter-list{display:grid;gap:10px;margin-top:22px}.ga .chapter-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px;background:var(--hb-panel);border:1px solid var(--hb-line);border-radius:12px;text-decoration:none}
+.ga .chapter-row:hover{border-color:var(--hb-accent)}.ga .chapter-row strong{font-size:17px;color:var(--hb-text)}.ga .chapter-row .score{text-align:right;min-width:110px}
+.ga .formula{border-radius:12px;background:var(--hb-raised);padding:16px;color:var(--hb-accent);font-weight:800;white-space:pre-wrap;overflow-wrap:anywhere}
+.ga .lesson{max-width:840px;margin:auto}.ga .lesson ul{padding-left:22px;margin:12px 0}.ga .lesson li{padding:5px 0}.ga .question{margin:14px 0}.ga .option{display:flex;align-items:center;gap:10px;background:var(--hb-raised);border:1px solid var(--hb-line);border-radius:9px;padding:12px;margin:8px 0;cursor:pointer}
+.ga .option:has(input:checked){outline:2px solid var(--hb-accent);outline-offset:-2px}.ga input[type=radio]{accent-color:var(--hb-accent);min-width:18px;min-height:18px}
+.ga .meterbar{position:sticky;top:0;z-index:4;background:var(--hb-header);border:1px solid var(--hb-line);border-radius:12px;padding:14px;margin:14px 0}.ga .timer{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.ga .ok{color:#80e3b4}.ga .bad{color:#ffb397}.ga .feedback{padding:12px;border-bottom:1px solid var(--hb-line)}
+.ga .tablewrap{overflow-x:auto}.ga table{border-collapse:collapse;width:100%;font-size:14px}.ga th,.ga td{text-align:left;padding:12px;border-bottom:1px solid var(--hb-line);vertical-align:top}.ga input[type=text]{width:100%;color:var(--hb-text);background:var(--hb-raised);border:1px solid var(--hb-line);border-radius:8px;padding:10px;font:inherit}.ga form{margin:8px 0}.ga .adminform{min-width:220px}.ga .spaced{margin-top:24px}
+@media(max-width:760px){.ga .hero,.ga .grid,.ga .grid.two{grid-template-columns:1fr}.ga .hero,.ga .panel,.ga .question{padding:17px}.ga .chapter-row{gap:8px}.ga .chapter-row .score{min-width:82px;font-size:12px}.ga .price{font-size:40px}}

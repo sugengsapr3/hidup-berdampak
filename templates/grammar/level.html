@@ -1,0 +1,15 @@
+{% extends "grammar/layout.html" %}
+{% block academy %}
+<p><a href="{{ url_for('grammar.home',child=child) }}">← Academy saya</a></p>
+<p class="eyebrow">{{ level }} · {{ chapters|length }} bab</p><h1>{{ title }}</h1>
+<p class="muted">Pilih bab untuk mempelajari konsep dan mengikuti CBT.</p>
+<div class="chapter-list">
+{% for c in chapters %}
+{% set status=scores.get(c.id) %}
+<a class="chapter-row" href="{{ url_for('grammar.chapter_view',level=level,number=c.id,child=child) }}">
+<div><span class="muted small">Bab {{ c.id }}</span><br><strong>{{ c.title }}</strong><br><span class="muted small">{{ c.indo }}</span></div>
+<div class="score">{% if status %}<strong>{{ status.best }}%</strong><br><span class="{{ 'ok' if status.best >=80 else 'bad' }}">{{ 'Mastery' if status.best>=90 else 'Lulus' if status.best>=80 else 'Perlu remedial' }}</span>{% if status.wrong %}<br><span class="small muted">{{ status.wrong|length }} perlu review</span>{% endif %}{% else %}<span class="muted">Belum dikerjakan</span>{% endif %}</div>
+</a>
+{% endfor %}
+</div>
+{% endblock %}
