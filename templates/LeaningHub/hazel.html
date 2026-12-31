@@ -53,25 +53,26 @@
   </article>
 {%- endmacro %}
 <!doctype html>
-<html lang="id">
+<html lang="id" data-hb-theme="burgundy" data-hb-default-theme="burgundy">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hazel Aghnia Dinara Learning Hub | Generasi Berdampak</title>
+{% include "_family_theme_head.html" %}
 <style>
-:root{color-scheme:dark;--bg:#0d121c;--panel:#171f2c;--line:#344154;--text:#f6f8fb;--muted:#b9c4d3;--gold:#ffc34f;--green:#b6f2d4;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+:root{color-scheme:dark;--bg:var(--hb-bg);--panel:var(--hb-panel);--line:var(--hb-line);--text:var(--hb-text);--muted:var(--hb-muted);--gold:var(--hb-accent);--green:#b6f2d4;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
 *{box-sizing:border-box}
 body{margin:0}
 a{color:var(--gold);text-decoration:none}
-a:focus-visible{outline:3px solid #f9d881;outline-offset:4px}
-header{border-bottom:1px solid #28374c;background:#101722}
+a:focus-visible{outline:3px solid var(--hb-accent-hover);outline-offset:4px}
+header{border-bottom:1px solid var(--hb-line);background:var(--hb-header)}
 .nav{max-width:1130px;margin:auto;padding:16px 24px;display:flex;align-items:center;gap:11px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .nav a{font-weight:750}
 .wrap{max-width:1130px;margin:auto;padding:35px 24px 52px;min-width:0}
-.profile{padding:3px 0 19px;border-bottom:1px solid #28374c;margin-bottom:21px}
+.profile{padding:3px 0 19px;border-bottom:1px solid var(--hb-line);margin-bottom:21px}
 h1{font-size:clamp(28px,4vw,43px);line-height:1.15;margin:9px 0 10px;overflow-wrap:anywhere;letter-spacing:-.03em}
 p{color:var(--muted);line-height:1.55;margin:0}
-.eyebrow{color:#ffcd58;text-transform:uppercase;letter-spacing:1.5px;font-size:12px;font-weight:700}
+.eyebrow{color:var(--hb-accent);text-transform:uppercase;letter-spacing:1.5px;font-size:12px;font-weight:700}
 .section{margin:28px 0 0;min-width:0}
 .section-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin:0 0 13px}
 .section-head h2{font-size:clamp(20px,3vw,25px);line-height:1.3;margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}
@@ -82,16 +83,16 @@ p{color:var(--muted);line-height:1.55;margin:0}
 .card-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
 .level-pill,.tag{display:inline-flex;max-width:100%;align-items:center;overflow-wrap:anywhere;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:650;line-height:1.3}
 .level-pill{color:#ffe1a2;border:1px solid #66532e;background:#332a1a}
-.cbt-status-badge.tag{color:#bcd0f0;border:1px solid #45556d;background:transparent}
+.cbt-status-badge.tag{color:var(--hb-muted);border:1px solid var(--hb-line);background:transparent}
 .cbt-status-badge.tag-ready{color:var(--green);border-color:#346a57;background:#15362c}
 .exam-title{font-size:clamp(18px,2.2vw,21px);line-height:1.33;margin:0;overflow-wrap:anywhere;word-break:normal;font-weight:780;letter-spacing:-.02em;min-width:0}
-.card-description{font-size:13px;color:#b5c2d4;overflow-wrap:anywhere}
+.card-description{font-size:13px;color:var(--hb-muted);overflow-wrap:anywhere}
 .card-actions{display:flex;flex-direction:column;gap:12px;align-items:stretch;margin-top:auto;min-width:0;padding-top:3px}
 .card-actions .cbt-progress{margin:0;min-width:0}
-.btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 13px;border-radius:9px;color:#1a1f2c;background:var(--gold);font-size:14px;font-weight:800;text-align:center;line-height:1.3;overflow-wrap:anywhere}
-.btn:hover{background:#ffd47d}
-.btn-alt{color:#ecf0f8;background:#27374d;border:1px solid #45556d}
-.btn-alt:hover{background:#344760}
+.btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 13px;border-radius:9px;color:var(--hb-accent-ink);background:var(--gold);font-size:14px;font-weight:800;text-align:center;line-height:1.3;overflow-wrap:anywhere}
+.btn:hover{background:var(--hb-accent-hover)}
+.btn-alt{color:var(--hb-text);background:var(--hb-raised);border:1px solid var(--hb-line)}
+.btn-alt:hover{background:var(--hb-line)}
 .guide-card{display:flex;align-items:center;gap:18px;padding:19px 20px;margin-bottom:15px;min-width:0;background:#182a2b;border:1px solid #3a5b58}
 .guide-icon{flex:none;background:#26463d;color:#d3f8df;border-radius:13px;width:52px;height:52px;display:grid;place-items:center;font-size:25px;font-weight:700}
 .guide-content{flex:1;min-width:0}
@@ -108,6 +109,7 @@ p{color:var(--muted);line-height:1.55;margin:0}
 <header>
   <nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a></nav>
 </header>
+{% include "_family_theme_picker.html" %}
 <main class="wrap">
   <div class="profile">
     <div class="eyebrow">PAUD · Learning Hub</div>

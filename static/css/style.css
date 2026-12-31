@@ -1,18 +1,18 @@
 /* =====================================================================
    HIDUP. BERDAMPAK — Design System
-   Dark charcoal + off-white + muted gold. Editorial, premium, reflektif.
+   Family theme tokens. Editorial, premium, reflektif.
    ===================================================================== */
 
 :root {
   /* Palet */
-  --bg: #0D0F12;
-  --surface: #171A20;
-  --surface-2: #1D2129;
-  --ink: #F5F2EB;
-  --muted: #A7ADB8;
-  --gold: #D9A441;
-  --gold-hover: #E6B654;
-  --line: #303540;
+  --bg: var(--hb-bg);
+  --surface: var(--hb-panel);
+  --surface-2: var(--hb-raised);
+  --ink: var(--hb-text);
+  --muted: var(--hb-muted);
+  --gold: var(--hb-accent);
+  --gold-hover: var(--hb-accent-hover);
+  --line: var(--hb-line);
 
   /* Typography */
   --font-head: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
@@ -57,7 +57,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
    ===================================================================== */
 .site-header {
   position: sticky; top: 0; z-index: 100;
-  background: rgba(13, 15, 18, .85);
+  background: color-mix(in srgb, var(--hb-header) 85%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
@@ -114,12 +114,12 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
   display: flex; align-items: flex-start; gap: 12px;
   padding: 11px 14px; border-radius: 10px; transition: background .18s;
 }
-.dropdown-item:hover { background: rgba(217, 164, 65, .1); }
+.dropdown-item:hover { background: color-mix(in srgb, var(--hb-accent) 10%, transparent); }
 .dropdown-item .dd-emoji { font-size: 1.3rem; line-height: 1.3; }
 .dropdown-item strong { display: block; color: var(--ink); font-size: .95rem; font-weight: 600; }
 .dropdown-item small { display: block; color: var(--muted); font-size: .82rem; line-height: 1.4; }
 .dropdown-simple { display: block; padding: 10px 14px; border-radius: 10px; color: var(--muted); font-size: .92rem; transition: background .18s, color .18s; }
-.dropdown-simple:hover { background: rgba(217, 164, 65, .1); color: var(--ink); }
+.dropdown-simple:hover { background: color-mix(in srgb, var(--hb-accent) 10%, transparent); color: var(--ink); }
 
 /* =====================================================================
    Buttons
@@ -129,10 +129,10 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
   font-family: var(--font-head); font-weight: 700; letter-spacing: .01em; font-size: .98rem;
   cursor: pointer; border: 1.5px solid transparent; transition: background .2s, transform .2s, border-color .2s, color .2s;
 }
-.btn-gold { background: var(--gold); color: #17130A; }
+.btn-gold { background: var(--gold); color: var(--hb-accent-ink); }
 .btn-gold:hover { background: var(--gold-hover); transform: translateY(-2px); }
 .btn-ghost { border-color: var(--gold); color: var(--gold); background: transparent; }
-.btn-ghost:hover { background: rgba(217, 164, 65, .12); }
+.btn-ghost:hover { background: color-mix(in srgb, var(--hb-accent) 12%, transparent); }
 .btn-outline { border-color: var(--line); color: var(--ink); background: transparent; }
 .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
 .link-arrow { color: var(--gold); font-weight: 600; display: inline-block; }
@@ -156,7 +156,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
   position: relative; overflow: hidden;
   padding: var(--s-7) 0 var(--s-6);
   background:
-    radial-gradient(1000px 520px at 50% -8%, rgba(217, 164, 65, .12), transparent 62%),
+    radial-gradient(1000px 520px at 50% -8%, color-mix(in srgb, var(--hb-accent) 12%, transparent), transparent 62%),
     var(--bg);
 }
 .hero-inner { max-width: 900px; margin: 0 auto; text-align: center; }
@@ -180,7 +180,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
   border-radius: var(--radius); padding: 32px 30px;
   transition: transform .25s, border-color .25s, background .25s;
 }
-.content-card:hover { transform: translateY(-5px); border-color: rgba(217, 164, 65, .5); background: var(--surface-2); }
+.content-card:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--hb-accent) 50%, transparent); background: var(--surface-2); }
 .content-card .emoji { font-size: 2.3rem; }
 .content-card h3 { font-size: 1.18rem; margin: 18px 0 10px; }
 .content-card p { color: var(--muted); font-size: .97rem; }
@@ -195,10 +195,10 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
   border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
   transition: transform .25s, border-color .25s;
 }
-.featured-card:hover { transform: translateY(-5px); border-color: rgba(217, 164, 65, .5); }
+.featured-card:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--hb-accent) 50%, transparent); }
 .featured-thumb {
   aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center;
-  font-size: 2.4rem; background: linear-gradient(135deg, var(--surface-2), #23272f);
+  font-size: 2.4rem; background: linear-gradient(135deg, var(--surface-2), var(--hb-raised));
   border-bottom: 1px solid var(--line);
 }
 .featured-body { padding: 20px 22px; flex: 1; display: flex; flex-direction: column; }
@@ -212,7 +212,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
 .book-feature { display: grid; grid-template-columns: 360px 1fr; gap: 56px; align-items: center; }
 .book-cover-lg {
   aspect-ratio: 3/4; border-radius: var(--radius);
-  background: linear-gradient(150deg, #2a2118, var(--surface-2));
+  background: linear-gradient(150deg, var(--hb-header), var(--surface-2));
   border: 1px solid var(--line);
   display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px;
   box-shadow: 0 30px 70px rgba(0,0,0,.5);
@@ -230,14 +230,14 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
 .book-item { display: flex; gap: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
 .book-item .mini-cover {
   width: 90px; flex-shrink: 0; aspect-ratio: 3/4; border-radius: 10px;
-  background: linear-gradient(150deg, #2a2118, var(--surface-2)); border: 1px solid var(--line);
+  background: linear-gradient(150deg, var(--hb-header), var(--surface-2)); border: 1px solid var(--line);
   display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
 }
 .book-item h3 { font-size: 1.15rem; margin-bottom: 6px; }
 .book-item p { color: var(--muted); font-size: .95rem; }
 .badge { display: inline-block; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-bottom: 8px; }
-.badge-available { background: rgba(217,164,65,.15); color: var(--gold); }
-.badge-soon { background: rgba(167,173,184,.15); color: var(--muted); }
+.badge-available { background: color-mix(in srgb, var(--hb-accent) 15%, transparent); color: var(--gold); }
+.badge-soon { background: color-mix(in srgb, var(--hb-muted) 15%, transparent); color: var(--muted); }
 
 /* =====================================================================
    Philosophy (about)
@@ -272,7 +272,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
 .cta-band {
   text-align: center; padding: var(--s-7) 0;
   background:
-    radial-gradient(800px 400px at 50% 120%, rgba(217,164,65,.12), transparent 60%),
+    radial-gradient(800px 400px at 50% 120%, color-mix(in srgb, var(--hb-accent) 12%, transparent), transparent 60%),
     var(--surface);
   border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
@@ -306,7 +306,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
 
 /* Prose / reading */
 .prose { max-width: var(--reading); margin: 0 auto; }
-.prose p { color: #DAD7CF; font-size: 1.12rem; margin-bottom: 20px; }
+.prose p { color: var(--hb-text); font-size: 1.12rem; margin-bottom: 20px; }
 .prose h2 { font-size: 1.5rem; margin: 34px 0 14px; }
 .lead-quote { font-size: 1.2rem; color: var(--ink); border-left: 3px solid var(--gold); padding-left: 22px; margin-bottom: 30px; }
 .page-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 40px; padding-top: 26px; border-top: 1px solid var(--line); }
@@ -322,7 +322,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
 .search-page-form input:focus { outline: none; border-color: var(--gold); }
 .search-results { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
 .search-result { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; transition: transform .2s, border-color .2s; }
-.search-result:hover { transform: translateY(-4px); border-color: rgba(217,164,65,.5); }
+.search-result:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--hb-accent) 50%, transparent); }
 .result-kind { display: inline-block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 8px; }
 .search-result h3 { font-size: 1.1rem; margin-bottom: 8px; }
 .search-result p { color: var(--muted); font-size: .95rem; }
@@ -403,7 +403,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
   padding: 16px 20px; transition: border-color .2s;
 }
-.my-course-item:hover { border-color: rgba(217,164,65,.5); }
+.my-course-item:hover { border-color: color-mix(in srgb, var(--hb-accent) 50%, transparent); }
 .my-course-status { color: var(--gold); font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .account-empty { text-align: center; color: var(--muted); }
 
@@ -429,7 +429,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
    ===================================================================== */
 .flash-wrap { max-width: var(--reading); margin: 24px auto 0; padding: 0 24px; }
 .flash { padding: 14px 18px; border-radius: 12px; margin-bottom: 10px; font-weight: 600; }
-.flash-success { background: rgba(217,164,65,.15); color: var(--gold-hover); border: 1px solid rgba(217,164,65,.4); }
+.flash-success { background: color-mix(in srgb, var(--hb-accent) 15%, transparent); color: var(--gold-hover); border: 1px solid color-mix(in srgb, var(--hb-accent) 40%, transparent); }
 .flash-error { background: rgba(224,90,90,.12); color: #ef9a9a; border: 1px solid rgba(224,90,90,.35); }
 
 /* =====================================================================
@@ -463,7 +463,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.18; letter-spacin
   border-radius: var(--radius); padding: 34px;
   transition: transform .25s, border-color .25s;
 }
-.feature-card:hover { transform: translateY(-4px); border-color: rgba(217,164,65,.5); }
+.feature-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--hb-accent) 50%, transparent); }
 .feature-card h2 { font-size: 1.5rem; margin: 12px 0 12px; }
 .feature-card p { color: var(--muted); margin-bottom: 16px; }
 
