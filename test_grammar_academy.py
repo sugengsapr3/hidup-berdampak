@@ -267,3 +267,22 @@ def test_preview_database_guard(monkeypatch):
     assert client.post("/grammar/register").status_code == 503
     monkeypatch.setenv("VERCEL_ENV", "production")
     assert client.get("/grammar/preview-status").status_code == 404
+
+
+def test_production_family_only_gate(monkeypatch):
+    import app as module
+    monkeypatch.setenv("VERCEL_ENV","production")
+    monkeypatch.delenv("GRAMMAR_PUBLIC_ENROLLMENT_ENABLED", raising=False)
+    module.app.config.update(TESTING=True,SECRET_KEY="test-only-key")
+    client=module.app.test_client()
+    html=client.get("/grammar/").get_data(as_text=True)
+    assert "Pendaftaran umum belum dibuka" in html
+    assert "Rp10.000" not in html and "Rp100.000" not in html
+    with client.session_transaction() as sess:
+        sess["user"]={"email":"test@example.test","name":"Synthetic","picture":""}
+    for path in ("/grammar/register","/grammar/subscription/plan","/grammar/admin/activate","/grammar/submit/A1/1"):
+        assert client.post(path).status_code==403
+    assert client.get("/grammar/level/A1").status_code==403
+    monkeypatch.setenv("GRAMMAR_PUBLIC_ENROLLMENT_ENABLED","1")
+    from grammar_academy import public_enrollment_enabled
+    assert public_enrollment_enabled()

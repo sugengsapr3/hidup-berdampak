@@ -724,6 +724,7 @@ def login():
         providers=data.AUTH_PROVIDERS,
         google_enabled=google_enabled(),
         otp_enabled=email_login.enabled(),
+        otp_family_only=emails.otp_relay_selected(),
         otp_csrf=email_login.csrf(),
         login_destination=email_login.destination(request.args.get("next")),
         active="login",

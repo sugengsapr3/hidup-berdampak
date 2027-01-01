@@ -49,4 +49,4 @@ to 30 delivery attempts/24h, 8 per recipient, 3/15 min and 60s cooldown,
 plus the provider quota. The site also restricts the relay to existing family
 profile owner emails. Google sign-in and Resend purchase emails are unchanged.
 If configuration is incomplete or delivery fails, OTP authentication is denied.
-Do not deploy this pilot to production or use it for commercial bulk email.
+For the approved Phase 1 family-only production release, configure the sending relay in Production separately; preserve the existing family-owner database restriction and independent relay allowlist. Do not enable public OTP or use this pilot for commercial bulk email. Public signup/activation remains disabled.

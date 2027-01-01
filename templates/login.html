@@ -22,7 +22,7 @@
         </div>
         {% if otp_enabled %}
         <button type="submit" class="btn btn-gold" style="width:100%;min-height:48px;">MASUK</button>
-        <p class="auth-terms" style="margin:10px 0 0;text-align:left;">Kami mengirim kode 6 digit ke emailmu. Tanpa password.</p>
+        <p class="auth-terms" style="margin:10px 0 0;text-align:left;">{% if otp_family_only %}Kode email 6 digit untuk akun keluarga terdaftar. Pengguna lain dapat masuk dengan Google.{% else %}Kami mengirim kode 6 digit ke emailmu. Tanpa password.{% endif %}</p>
         {% else %}
         <button type="button" class="btn" style="width:100%;min-height:48px;opacity:.55;cursor:not-allowed;" disabled>MASUK</button>
         <p id="otp-unavailable" class="auth-terms" style="margin:10px 0 0;text-align:left;">Login dengan kode email belum tersedia. Silakan masuk dengan Google.</p>

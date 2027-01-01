@@ -25,6 +25,11 @@
         <p class="small">Daftarkan profil {{ name }} untuk menyimpan progres pribadi.</p>
         <button class="btn" type="submit">Daftarkan profil keluarga</button>
       </form>
+    {% elif not public_enabled %}
+      <h2>Akses keluarga</h2><p>English Grammar Academy sedang dalam tahap peluncuran keluarga. Pendaftaran umum belum dibuka.</p>
+      {% if not current_user %}<a class="btn" href="{{ url_for('login',next='grammar') }}">Masuk ke akun keluarga</a>
+      {% elif choices %}<p class="small">Pilih profil keluarga di bawah untuk mulai belajar.</p>
+      {% else %}<p class="small">Akun Anda belum memiliki profil keluarga Academy.</p>{% endif %}
     {% else %}
       <div class="plan-prices">
         <div><span class="muted small">Bulanan</span><div class="price">Rp10.000 <small>/ bulan</small></div></div>
@@ -44,7 +49,7 @@
         </form>
       {% endif %}
     {% endif %}
-    {% if member and not member.child and not unavailable %}
+    {% if public_enabled and member and not member.child and not unavailable %}
       {% set chosen=member.plan or 'monthly' %}
       <div class="subscription-box">
         <p><strong>Paket pilihan:</strong> {{ plans[chosen].label }} · {{ plans[chosen].price }}/{{ plans[chosen].period }}</p>
@@ -66,10 +71,10 @@
 {% if choices %}
 <section class="panel"><h2>Profil keluarga</h2><p class="muted">Pilih profil yang berhak Anda akses. Setiap profil memiliki progres CBT tersendiri.</p><div class="row">
 {% for profile in choices %}<a class="btn alt" href="{{ url_for('grammar.home', child=profile.slug) }}">{{ profile.name }}</a>{% endfor %}
-{% if child %}<a href="{{ url_for('grammar.home') }}">Akun umum saya</a>{% endif %}
+{% if child and public_enabled %}<a href="{{ url_for('grammar.home') }}">Akun umum saya</a>{% endif %}
 </div></section>
 {% endif %}
-{% if is_admin %}<p class="spaced"><a href="{{ url_for('grammar.admin_view') }}">Dashboard admin — peserta & aktivasi langganan →</a></p>{% endif %}
+{% if is_admin %}<p class="spaced"><a href="{{ url_for('grammar.admin_view') }}">Dashboard admin Academy →</a></p>{% endif %}
 <section class="spaced" id="levels">
 <h2>Jalur belajar A1–C2</h2>
 {% if member and member.active %}

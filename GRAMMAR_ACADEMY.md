@@ -67,3 +67,6 @@ Academy passes at 80% and mastery at 90%; general Parent Dashboard maintains
 its existing 75% analytics target. The Academy tracks best and last full-CBT
 scores and unresolved questions separately. Public member registration and
 CBT histories are restricted to that user or designated administrator.
+
+### Production Phase 1: family only
+Production defaults to family-only access. Public signup, paid activation and public CBT routes remain closed; pricing is hidden. Explicitly set `GRAMMAR_PUBLIC_ENROLLMENT_ENABLED=1` only after approval and commercial readiness. Preview retains the subscription test flow. For production, import the validated curriculum and create family memberships without transferring preview attempts or results.

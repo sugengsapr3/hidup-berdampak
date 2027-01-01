@@ -35,6 +35,11 @@ def preview_database_verified():
 def is_preview():
     return os.environ.get("VERCEL_ENV") == "preview"
 
+def public_enrollment_enabled():
+    # Production launches with family access only unless explicitly enabled.
+    default = "0" if os.environ.get("VERCEL_ENV") == "production" else "1"
+    return os.environ.get("GRAMMAR_PUBLIC_ENROLLMENT_ENABLED", default).strip().lower() in ("1", "true", "yes")
+
 @bp.get("/preview-status")
 def preview_status():
     if not is_preview():
@@ -84,6 +89,12 @@ def secure():
         if request.is_json:
             return {"error":"Silakan masuk kembali."},401
         return redirect(url_for("login",next="grammar"))
+    if not public_enrollment_enabled():
+        endpoint=request.endpoint
+        if endpoint in ("grammar.subscription_plan","grammar.activate") or (
+                endpoint in ("grammar.register","grammar.level_view","grammar.chapter_view",
+                             "grammar.test_view","grammar.submit") and not request.args.get("child")):
+            abort(403,"Pendaftaran Academy untuk umum belum dibuka.")
 
 @bp.after_request
 def private_response(response):
@@ -149,7 +160,7 @@ def require_member(cur, child, lock=False):
 def home():
     child=request.args.get("child")
     context={"summary":core.progress_summary([]),"total":core.TOTAL,"member":None,
-             "choices":[],"child":child,"name":None,"csrf":None,"unavailable":False,"ready":False,"plans":core.PLANS}
+             "choices":[],"child":child,"name":None,"csrf":None,"unavailable":False,"ready":False,"plans":core.PLANS,"public_enabled":public_enrollment_enabled()}
     if email():
         if not db.db_enabled():
             context["unavailable"]=True
@@ -157,9 +168,9 @@ def home():
             with db._conn() as conn, conn.cursor() as cur:
                 ident=identity(cur,child)
                 storage.schema(cur)
-                m=storage.member(cur,ident["key"])
+                m=storage.member(cur,ident["key"]) if child or public_enrollment_enabled() else None
                 context.update(member=m,name=ident["name"],choices=family_choices(cur),
-                               csrf=csrf(),ready=storage.imported(cur)==set(core.LEVELS),summary=core.progress_summary(storage.progress(cur,ident["key"])))
+                               csrf=csrf(),ready=storage.imported(cur)==set(core.LEVELS),summary=core.progress_summary(storage.progress(cur,ident["key"]) if m else []))
     elif child:
         return redirect(url_for("login",next="grammar"))
     return render_template("grammar/home.html",**context)
@@ -327,7 +338,7 @@ def admin_view():
                 profile.update(attempted=sum(v["attempted"] for v in s.values()),
                                passed=sum(v["passed"] for v in s.values()),
                                mastered=sum(v["mastered"] for v in s.values()))
-    return render_template("grammar/admin.html",public=public,children=children,csrf=csrf(),total=core.TOTAL,imported=sorted(imported),plans=core.PLANS)
+    return render_template("grammar/admin.html",public=public,children=children,csrf=csrf(),total=core.TOTAL,imported=sorted(imported),plans=core.PLANS,public_enabled=public_enrollment_enabled())
 
 @bp.post("/admin/activate")
 def activate():
