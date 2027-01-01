@@ -116,6 +116,7 @@ def inject_globals():
     return {
         "site": data.SITE,
         "nav": data.NAV,
+        "academy_endpoints": app.view_functions,
         "learn_topics": data.LEARN_TOPICS,
         "nav_business_items": data.NAV_BUSINESS_ITEMS,
         "nav_resources_items": data.NAV_RESOURCES_ITEMS,
