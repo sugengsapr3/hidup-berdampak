@@ -262,7 +262,7 @@ def test_preview_database_guard(monkeypatch):
     assert status.status_code == 503
     assert status.json == {"preview_database_verified": False, "curriculum_ready": False}
     with client.session_transaction() as sess:
-        sess["user"] = {"email": "test@example.test"}
+        sess["user"] = {"email": "test@example.test", "name": "Synthetic user", "picture": ""}
     assert client.get("/grammar/").status_code == 503
     assert client.post("/grammar/register").status_code == 503
     monkeypatch.setenv("VERCEL_ENV", "production")
