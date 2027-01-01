@@ -247,7 +247,11 @@ def chapter_view(level,number):
         m=require_member(cur,child)
         ch=chapter(cur,level,number)
         progress=storage.chapter_progress(cur,m["key"],level,number)
-    return render_template("grammar/chapter.html",level=level,ch=ch,progress=progress,child=child)
+        cur.execute("""SELECT result, created_at FROM grammar_attempts
+                       WHERE member_key=%s AND level=%s AND chapter=%s AND mode=\'remedial\'
+                       ORDER BY created_at DESC, attempt_id DESC LIMIT 20""", (m["key"],level,number))
+        remedial_history=[{"result": row[0], "created_at": row[1]} for row in cur.fetchall()]
+    return render_template("grammar/chapter.html",level=level,ch=ch,progress=progress,child=child,remedial_history=remedial_history)
 
 @bp.get("/test/<level>/<int:number>")
 def test_view(level,number):
