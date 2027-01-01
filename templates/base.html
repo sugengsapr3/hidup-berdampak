@@ -37,7 +37,12 @@
                 {{ item.label }} <span class="caret">&#9662;</span>
               </a>
               <div class="dropdown-menu">
-                {% if item.menu == 'learn' %}
+                {% if item.menu == 'academy' %}
+                  <a href="{{ url_for('learninghub_home') }}" class="dropdown-simple">Learning Hub</a>
+                  {% if 'grammar.home' in academy_endpoints %}
+                  <a href="{{ url_for('grammar.home') }}" class="dropdown-simple">English Academy</a>
+                  {% endif %}
+                {% elif item.menu == 'learn' %}
                   {% for t in learn_topics %}
                   <a href="{{ url_for('learn_detail', slug=t.slug) }}" class="dropdown-item">
                     <span class="dd-emoji">{{ t.emoji }}</span>
