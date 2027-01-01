@@ -3,14 +3,14 @@
  --hb-bg:#F3F7F3;
  --hb-header:#E8EFE9;
  --hb-panel:#FFFFFF;
- --hb-raised:#F5F3FF;
+ --hb-raised:#F0E1FF;
  --hb-line:#C5CCC8;
  --hb-text:#18181B;
  --hb-muted:#555861;
- --hb-accent:#5145CD;
- --hb-accent-hover:#4034B0;
+ --hb-accent:#800FDD;
+ --hb-accent-hover:#680BB5;
  --hb-accent-ink:#FFFFFF;
- --hb-swatch:#5145CD;
+ --hb-swatch:#800FDD;
  --hb-burgundy:#800D35;
  --hb-lavender:#B9A7DF;
  --hb-pink:#EAC1D2;
@@ -26,3 +26,6 @@ html[data-hb-theme] .topbar, html[data-hb-theme] .site-header {
 html[data-hb-theme] .topbar a, html[data-hb-theme] .site-header a { color:#FFFFFF; }
 html[data-hb-theme] .topbar .brand-mark { color:#B9A7DF; }
 html[data-hb-theme] .topbar a:focus-visible, html[data-hb-theme] .site-header a:focus-visible { outline:2px solid #EAC1D2; }
+
+/* Active navigation needs a lighter violet on the dark header. */
+html[data-hb-theme] .site-header a.active, html[data-hb-theme] .topbar a.active, html[data-hb-theme] .site-header a[aria-current="page"] { color:#C69AFF; }
