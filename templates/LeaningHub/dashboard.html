@@ -15,6 +15,11 @@
     </a>
   {% endfor %}
   </nav>
+  <section class="panel" style="margin-bottom:16px">
+    <h2>English Grammar Mastery Academy</h2><p class="muted">Pantau penguasaan 192 bab, CBT dan remedial (target ≥80%).</p>
+    <a href="{{ url_for('grammar.home',child=selected) }}">Buka Academy anak →</a> ·
+    <a href="{{ url_for('grammar.admin_view') }}">Kelola peserta →</a>
+  </section>
   {% set s = stats[selected] %}
   <section class="kpis" aria-label="Ringkasan pencapaian">
     <article class="kpi"><div class="label">Rata-rata seluruh CBT</div><div class="value">{{ s.avg if s.avg is not none else '—' }}</div><div class="muted">Target internal ≥75/100</div></article>
@@ -104,11 +109,12 @@
     <div class="card table-wrap"><table><thead><tr><th>Tanggal</th><th>Quiz</th><th>Bidang</th><th>Nilai</th><th>Benar</th><th>Tindakan Admin</th></tr></thead><tbody>
     {% for r in attempts %}
     <tr><td>{{ r.submitted_at.strftime('%d %b %Y %H:%M') if r.submitted_at else '—' }}</td><td>{{ r.quiz_title }}</td><td>{{ r.subject or 'Campuran' }}</td><td><strong>{{ r.score }}/100</strong></td><td>{{ r.correct_count }}/{{ r.total_questions }}</td><td>
+      {% if r.quiz_title and r.quiz_title.startswith("Grammar Academy ") %}<span class="muted">Dikelola Academy</span>{% else %}
       <form method="post" action="{{ url_for('delete_learning_test_result',result_id=r.id) }}" onsubmit="return confirm('Hapus hasil ujian ini secara permanen? Pastikan ini hasil UJI COBA, bukan nilai asli anak.');">
         <input type="hidden" name="csrf_token" value="{{ delete_csrf_token }}">
         <input type="hidden" name="child" value="{{ selected }}">
         <button type="submit" style="border:1px solid #b65e65;color:#ffd4d6;background:transparent;border-radius:8px;padding:7px 10px;cursor:pointer">Hapus Hasil Uji Coba</button>
-      </form>
+      </form>{% endif %}
     </td></tr>
     {% endfor %}
     </tbody></table></div>
@@ -119,3 +125,4 @@
   <p class="muted" style="font-size:12px;margin-top:26px">Privat • Hanya untuk akun admin yang sudah login. Hasil CBT otomatis tercatat di database. Penghapusan bersifat permanen, gunakan hanya untuk hasil uji coba.</p>
 </div>
 {% endblock %}
+

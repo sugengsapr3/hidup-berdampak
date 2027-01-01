@@ -652,7 +652,8 @@ COURSE_MATERIALS = {
 # =====================================================================
 NAV = [
     {"type": "link", "endpoint": "home", "label": "Home"},
-    {"type": "dropdown", "endpoint": "learn", "label": "Belajar", "menu": "learn"},
+    {"type": "dropdown", "endpoint": "learninghub_home", "label": "Belajar", "menu": "academy"},
+    {"type": "dropdown", "endpoint": "learn", "label": "Insight", "menu": "learn"},
     {"type": "link", "endpoint": "courses", "label": "Kelas"},
     {"type": "dropdown", "endpoint": "business", "label": "Untuk Bisnis", "menu": "business"},
     {"type": "link", "endpoint": "books", "label": "Buku"},
@@ -670,6 +671,7 @@ NAV_BUSINESS_ITEMS = [
 ]
 
 NAV_RESOURCES_ITEMS = [
+    {"label": "English Grammar Academy", "endpoint": "grammar.home"},
     {"label": "Artikel", "endpoint": "resources"},
     {"label": "Video", "endpoint": "resources"},
     {"label": "Tools", "endpoint": "resources"},
@@ -683,7 +685,7 @@ NAV_RESOURCES_ITEMS = [
 # =====================================================================
 FOOTER_COLUMNS = [
     {
-        "title": "Belajar",
+        "title": "Insight",
         "links": [
             {"label": "Manusia & Lobang", "endpoint": "learn_detail", "slug": "manusia-dan-lobang"},
             {"label": "Financial Freedom", "endpoint": "learn_detail", "slug": "financial-freedom"},
@@ -720,3 +722,4 @@ FOOTER_COLUMNS = [
         ],
     },
 ]
+

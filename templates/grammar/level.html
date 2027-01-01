@@ -1,0 +1,24 @@
+{% extends "grammar/layout.html" %}
+{% block academy %}
+<p><a href="{{ url_for('grammar.home',child=child) }}">← Academy saya</a></p>
+<p class="eyebrow">{{ level }} · {{ chapters|length }} bab</p><h1>{{ title }}</h1>
+<p class="muted">Pilih bab untuk mempelajari konsep dan mengikuti CBT.</p>
+<div class="chapter-list">
+{% for c in chapters %}
+{% set status=scores.get(c.id) %}
+<a class="chapter-row" href="{{ url_for('grammar.chapter_view',level=level,number=c.id,child=child) }}">
+<div><span class="muted small">Bab {{ c.id }}</span><br><strong>{{ c.title }}</strong><br><span class="muted small">{{ c.indo }}</span></div>
+<div class="score">{% if status %}
+<strong>{{ status.learning.score }}%</strong><br><span class="small muted">Progres bab</span><br>
+{% if status.learning.completed %}<span class="ok">Remedial selesai</span>
+{% elif status.learning.improved %}<span class="bad">Remedial berjalan</span>
+{% elif status.wrong and status.last<80 %}<span class="bad">Perlu remedial</span>
+{% elif status.last>=90 %}<span class="ok">Mastery CBT</span>
+{% else %}<span class="ok">Lulus CBT</span>{% endif %}
+{% if status.wrong %}<br><span class="small muted">{{ status.wrong|length }} soal perlu review</span>{% endif %}
+<br><span class="small muted">CBT terakhir {{ status.last }}% · terbaik {{ status.best }}%</span>
+{% else %}<span class="muted">Belum dikerjakan</span>{% endif %}</div>
+</a>
+{% endfor %}
+</div>
+{% endblock %}
