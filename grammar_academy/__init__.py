@@ -234,7 +234,10 @@ def level_view(level):
         rows=storage.progress(cur,m["key"])
         chapters=storage.curriculum(cur,level)
         if not chapters: abort(503,"Kurikulum belum diimpor oleh admin.")
-    scores={c:{"best":b,"last":l,"wrong":w} for lv,c,b,l,w in rows if lv==level}
+    totals={c["id"]:len(c["questions"]) for c in chapters}
+    scores={c:{"best":b,"last":l,"wrong":w,
+               "learning":core.learning_progress(l,w,totals[c])}
+            for lv,c,b,l,w in rows if lv==level and c in totals}
     return render_template("grammar/level.html",level=level,title=core.LEVELS[level][0],
                            chapters=chapters,scores=scores,child=child)
 
@@ -247,6 +250,8 @@ def chapter_view(level,number):
         m=require_member(cur,child)
         ch=chapter(cur,level,number)
         progress=storage.chapter_progress(cur,m["key"],level,number)
+        if progress:
+            progress["learning"]=core.learning_progress(progress["last"],progress["wrong"],len(ch["questions"]))
         cur.execute("""SELECT result, created_at FROM grammar_attempts
                        WHERE member_key=%s AND level=%s AND chapter=%s AND mode=\'remedial\'
                        ORDER BY created_at DESC, attempt_id DESC LIMIT 20""", (m["key"],level,number))

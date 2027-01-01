@@ -93,14 +93,23 @@ def grade(chapter, indices, answers):
             "total": len(result), "wrong": [r["index"] for r in result if not r["ok"]],
             "feedback": result}
 
+def learning_progress(last, wrong, total):
+    """Current chapter practice score, not a new full-exam grade."""
+    score = round(100 * (total - len(wrong)) / total)
+    improved = score > last
+    return {"score": score, "improved": improved,
+            "completed": improved and not wrong}
+
+
 def progress_summary(rows):
     """Input rows (level, chapter, best_score, last_score, wrong_indices)."""
     result = {level: {"title": name, "total": total, "attempted": 0,
-                      "passed": 0, "mastered": 0} for level, (name, total) in LEVELS.items()}
+                      "passed": 0, "mastered": 0, "remedial_completed": 0} for level, (name, total) in LEVELS.items()}
     for level, _, best, last, wrong in rows:
         if level in result:
             item = result[level]
             item["attempted"] += 1
             item["passed"] += best >= PASS
             item["mastered"] += best >= MASTERY
+            item["remedial_completed"] += last < 100 and not wrong
     return result

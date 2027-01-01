@@ -37,7 +37,9 @@ another learner's identity.
    10-question CBT, check score and per-level/difficulty breakdown on the
    Academy and existing Parent Dashboard; retry the same submission to verify
    idempotency. Test timed submission and remedial, then retake full CBT.
-   Remedial does not change the full-test grade. Verify no public learner score
+   Remedial updates the chapter practice score derived from persisted remaining
+   questions, including after signing out and in again. It does not change
+   the full-test grade or count as a full-CBT pass. Verify no public learner score
    appears on the family dashboard.
 5. Review on mobile, and test old CBT result flow unchanged. Only then merge
    after UAT and import the real ZIP once into production.

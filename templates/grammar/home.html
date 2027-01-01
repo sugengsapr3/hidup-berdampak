@@ -78,15 +78,15 @@
 <section class="spaced" id="levels">
 <h2>Jalur belajar A1–C2</h2>
 {% if member and member.active %}
-{% set ns=namespace(passed=0,mastered=0,attempted=0) %}
-{% for lv,s in summary.items() %}{% set ns.passed=ns.passed+s.passed %}{% set ns.mastered=ns.mastered+s.mastered %}{% set ns.attempted=ns.attempted+s.attempted %}{% endfor %}
-<div class="panel"><div class="between"><div><strong>{{ ns.passed }} / {{ total }} bab lulus</strong><p class="muted">{{ ns.attempted }} diuji · {{ ns.mastered }} penguasaan ≥90%</p></div><strong>{{ (100*ns.passed/total)|round(1) }}%</strong></div><progress value="{{ ns.passed }}" max="{{ total }}"></progress></div>
+{% set ns=namespace(passed=0,mastered=0,attempted=0,remedial_completed=0) %}
+{% for lv,s in summary.items() %}{% set ns.passed=ns.passed+s.passed %}{% set ns.mastered=ns.mastered+s.mastered %}{% set ns.attempted=ns.attempted+s.attempted %}{% set ns.remedial_completed=ns.remedial_completed+s.remedial_completed %}{% endfor %}
+<div class="panel"><div class="between"><div><strong>{{ ns.passed }} / {{ total }} bab lulus CBT lengkap</strong><p class="muted">{{ ns.attempted }} diuji · {{ ns.mastered }} mastery CBT · {{ ns.remedial_completed }} bab remedial selesai</p></div><strong>{{ (100*ns.passed/total)|round(1) }}%</strong></div><progress value="{{ ns.passed }}" max="{{ total }}"></progress></div>
 {% endif %}
 <div class="grid">
 {% for lv,s in summary.items() %}
 <article class="level"><div class="levelmark">{{ lv }}</div><h3>{{ s.title }}</h3><p class="muted">{{ s.total }} bab · {{ s.total*10 }} soal</p>
-{% if member and member.active and ready %}<progress value="{{ s.passed }}" max="{{ s.total }}"></progress><p class="small">{{ s.passed }} lulus · {{ s.mastered }} mastery</p><a class="btn alt" href="{{ url_for('grammar.level_view',level=lv,child=child) }}">Buka level</a>{% endif %}
+{% if member and member.active and ready %}<progress value="{{ s.passed }}" max="{{ s.total }}"></progress><p class="small">{{ s.passed }} lulus CBT · {{ s.mastered }} mastery CBT · {{ s.remedial_completed }} remedial selesai</p><a class="btn alt" href="{{ url_for('grammar.level_view',level=lv,child=child) }}">Buka level</a>{% endif %}
 </article>{% endfor %}</div>
 </section>
-<section class="grid two"><article class="panel"><h3>Konsep → praktik</h3><p>Pelajari aturan, rumus, contoh dan kesalahan umum, lalu jawab 10 soal dengan komposisi 2 mudah, 4 sedang, 4 sulit.</p></article><article class="panel"><h3>CBT → remedial</h3><p>Nilai minimal 80%, mastery 90%. Soal yang salah dapat diulang. Nilai penuh hanya berubah setelah mengulang CBT lengkap.</p></article></section>
+<section class="grid two"><article class="panel"><h3>Konsep → praktik</h3><p>Pelajari aturan, rumus, contoh dan kesalahan umum, lalu jawab 10 soal dengan komposisi 2 mudah, 4 sedang, 4 sulit.</p></article><article class="panel"><h3>CBT → remedial</h3><p>Nilai minimal 80%, mastery 90%. Soal yang salah dapat diulang untuk memperbarui progres bab. Nilai dan kelulusan CBT lengkap hanya berubah setelah mengulang CBT lengkap.</p></article></section>
 {% endblock %}

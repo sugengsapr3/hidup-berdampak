@@ -44,6 +44,15 @@ def test_import_and_grade():
     with pytest.raises(ValueError):
         core.grade(data["A1"][0],list(range(10)),[True]*10)
 
+def test_learning_progress_after_remedial():
+    assert core.learning_progress(50,[5,6,7,8,9],10)=={"score":50,"improved":False,"completed":False}
+    assert core.learning_progress(50,[8,9],10)=={"score":80,"improved":True,"completed":False}
+    assert core.learning_progress(50,[],10)=={"score":100,"improved":True,"completed":True}
+    assert core.learning_progress(100,[],10)=={"score":100,"improved":False,"completed":False}
+    summary=core.progress_summary([("A1",2,50,50,[])])["A1"]
+    assert summary["remedial_completed"]==1 and summary["passed"]==summary["mastered"]==0
+
+
 def test_import_rejects_incomplete():
     data=curriculum()
     del data["A2"]
@@ -181,11 +190,26 @@ def test_isolated_postgresql_end_to_end(monkeypatch):
         url,body=take(child,"dzaky",answers=[0]*7+[1,2,None])
         assert child.post(url,json=body).get_json()["score"]==70
         assert child.post(url,json=body).get_json()["score"]==70
-        url,body=take(child,"dzaky","remedial",[0]*3)
+        url,body=take(child,"dzaky","remedial",[0,0,1])
+        assert child.post(url,json=body).get_json()["wrong"]==[9]
+        partial=child.get("/grammar/level/A1?child=dzaky").get_data(as_text=True)
+        assert "<strong>90%</strong>" in partial and "Remedial berjalan" in partial
+        url,body=take(child,"dzaky","remedial",[0])
         assert child.post(url,json=body).get_json()["score"]==100
+        # New client and fresh authenticated session, not a browser-side cache.
+        child=module.app.test_client();login(child,"child@example.test")
+        level=child.get("/grammar/level/A1?child=dzaky").get_data(as_text=True)
+        assert "<strong>100%</strong>" in level and "Remedial selesai" in level
+        assert "CBT terakhir 70% · terbaik 70%" in level
+        chapter=child.get("/grammar/chapter/A1/1?child=dzaky").get_data(as_text=True)
+        assert '<div class="price">100%</div>' in chapter and "Riwayat Remedial" in chapter
+        assert "Remedial selesai" in chapter and "0 soal masih perlu review" in chapter
+        assert "1 bab remedial selesai" in child.get("/grammar/?child=dzaky").get_data(as_text=True)
         with db._conn() as conn,conn.cursor() as cur:
             p=storage.chapter_progress(cur,"family:dzaky","A1",1)
             assert p["best"]==p["last"]==70 and p["wrong"]==[]
+            cur.execute("SELECT count(*) FROM grammar_attempts WHERE member_key=%s AND mode='remedial'",("family:dzaky",))
+            assert cur.fetchone()[0]==2
             cur.execute("SELECT child_slug,score FROM learning_results")
             assert cur.fetchall()==[("dzaky",70)]
             cur.execute("SELECT sum(total_questions),sum(correct_count) FROM cbt_difficulty_scores")

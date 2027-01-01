@@ -6,10 +6,14 @@
 <section class="panel"><h2>Konsep</h2><p>{{ ch.note }}</p><h3>Pola / rumus</h3><div class="formula">{{ ch.formula }}</div></section>
 <section class="panel"><h2>Contoh penggunaan</h2><ul>{% for example in ch.examples %}<li>{{ example }}</li>{% endfor %}</ul><h3>Kesalahan umum</h3><div class="notice">{{ ch.mistake }}</div></section>
 <section class="panel"><h2>CBT bab ini</h2><p>10 soal · 15 menit · lulus 80% · mastery 90%.</p>
-{% if progress %}<p>Nilai terakhir <strong>{{ progress.last }}%</strong> · terbaik <strong>{{ progress.best }}%</strong> · {{ progress.wrong|length }} soal masih perlu review.</p>{% endif %}
+{% if progress %}
+<div class="price">{{ progress.learning.score }}%</div><p><strong>Progres bab{% if progress.learning.improved %} setelah remedial{% endif %}</strong> · {{ progress.wrong|length }} soal masih perlu review.</p>
+{% if progress.learning.completed %}<p class="ok"><strong>Remedial selesai</strong> — semua soal yang salah sudah diperbaiki.</p>{% endif %}
+<p>Nilai CBT lengkap terakhir <strong>{{ progress.last }}%</strong> · terbaik <strong>{{ progress.best }}%</strong>.</p>
+{% endif %}
 <div class="row"><a class="btn" href="{{ url_for('grammar.test_view',level=level,number=ch.id,child=child) }}">{{ 'Ulangi CBT lengkap' if progress else 'Mulai CBT' }}</a>
 {% if progress and progress.wrong %}<a class="btn alt" href="{{ url_for('grammar.test_view',level=level,number=ch.id,child=child,mode='remedial') }}">Remedial {{ progress.wrong|length }} soal</a>{% endif %}</div>
-{% if progress and not progress.wrong and progress.best<80 %}<p class="notice">Semua kesalahan sudah dilatih. Ulang CBT lengkap untuk membuktikan kelulusan.</p>{% endif %}</section>
-{% if remedial_history %}<section class="panel"><h2>Riwayat Remedial</h2><p>Nilai remedial terakhir: <strong>{{ remedial_history[0].result.score }}%</strong>. Nilai CBT lengkap tetap terpisah.</p><p>Penguasaan berdasarkan soal yang sudah diperbaiki: <strong>{{ ((ch.questions|length - progress.wrong|length) * 100 / (ch.questions|length))|round|int }}%</strong>.</p><ul>{% for attempt in remedial_history %}<li>{{ attempt.created_at.strftime('%d %b %Y %H:%M UTC') }} — {{ attempt.result.score }}% ({{ attempt.result.correct_count }}/{{ attempt.result.total }} benar)</li>{% endfor %}</ul></section>{% endif %}
+{% if progress and not progress.wrong and progress.best<80 %}<p class="notice">Progres latihan sudah lengkap. Ulang CBT lengkap hanya jika ingin memperbarui nilai ujian resmi dan status kelulusan CBT.</p>{% endif %}</section>
+{% if remedial_history %}<section class="panel"><h2>Riwayat Remedial</h2><p>Nilai remedial terakhir: <strong>{{ remedial_history[0].result.score }}%</strong>. Nilai CBT lengkap tetap terpisah.</p><p>Riwayat latihan tersimpan terpisah dari nilai ujian lengkap.</p><ul>{% for attempt in remedial_history %}<li>{{ attempt.created_at.strftime('%d %b %Y %H:%M UTC') }} — {{ attempt.result.score }}% ({{ attempt.result.correct_count }}/{{ attempt.result.total }} benar)</li>{% endfor %}</ul></section>{% endif %}
 </div>
 {% endblock %}
