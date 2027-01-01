@@ -11,7 +11,7 @@ Lalu buka http://127.0.0.1:5000
 import os
 import re
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import (
     Flask, render_template, request, abort, flash, redirect, url_for, session,
@@ -92,7 +92,12 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=True,
     SESSION_COOKIE_HTTPONLY=True,
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    SESSION_REFRESH_EACH_REQUEST=False,
 )
+
+# Only opt-in, verified OTP sessions use a persistent device token.
+app.before_request(email_login.enforce_remembered_session)
 
 # --- Konfigurasi OAuth Google -----------------------------------------
 # Client ID & Secret diambil dari environment variable (tidak di-hardcode),
@@ -841,6 +846,7 @@ def auth_google_callback():
         flash("Tidak bisa membaca data akun Google.", "error")
         return redirect(url_for("login"))
 
+    email_login.revoke_current_remembered_session()
     session.clear()
     session["user"] = {
         "name": info.get("name", info["email"].split("@")[0]),
@@ -867,6 +873,7 @@ def auth_google_callback():
 
 @app.route("/logout")
 def logout():
+    email_login.revoke_current_remembered_session()
     session.clear()
     flash("Kamu sudah keluar.", "success")
     return redirect(url_for("home"))

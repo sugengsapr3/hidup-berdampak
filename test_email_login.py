@@ -16,6 +16,7 @@ def client(monkeypatch):
     monkeypatch.setenv("EMAIL_OTP_ENABLED","1")
     monkeypatch.setattr(db,"DATABASE_URL","postgresql://example.invalid/neondb")
     monkeypatch.setattr(emails,"otp_email_enabled",lambda: True)
+    monkeypatch.setattr(emails,"otp_relay_selected",lambda: False)
     monkeypatch.setattr(module,"ADMIN_EMAILS",["admin@example.test"])
     module.app.config.update(TESTING=True,SECRET_KEY="synthetic-test-secret-32-chars-only")
     return module.app.test_client()
@@ -30,6 +31,10 @@ def token(client):
 
 def test_login_form_and_disabled(client,monkeypatch):
     assert 'type="submit" class="btn btn-gold"' in client.get("/login").get_data(as_text=True)
+    monkeypatch.setattr(emails,"otp_relay_selected",lambda: True)
+    html=client.get("/login").get_data(as_text=True)
+    assert 'name="remember_device" value="1"' in html and 'value="1" checked' not in html
+    monkeypatch.setattr(emails,"otp_relay_selected",lambda: False)
     assert client.post("/auth/email/request",data={"email":"learner@example.test"}).status_code==403
     monkeypatch.setattr(emails,"otp_email_enabled",lambda: False)
     html=client.get("/login").get_data(as_text=True)
@@ -76,16 +81,16 @@ def test_postgresql_otp_end_to_end(client,monkeypatch):
             delivered[email]=code
             return True
         monkeypatch.setattr(emails,"send_login_code",send)
-        def request_otp(client,email,target="account"):
+        def request_otp(client,email,target="account",remember=False):
             csrf=token(client)
-            r=client.post("/auth/email/request",data={"email":email,"csrf":csrf,"next":target})
+            r=client.post("/auth/email/request",data={"email":email,"csrf":csrf,"next":target,"remember_device":"1" if remember else ""})
             assert r.status_code==302 and "/verify" in r.location
             with client.session_transaction() as sess:
                 assert "user" not in sess
                 cid=sess["email_login_challenge"]
                 assert all(value != delivered[email] for value in sess.values())
             return csrf,cid
-        csrf,cid=request_otp(client,"child@example.test","grammar")
+        csrf,cid=request_otp(client,"child@example.test","grammar",remember=True)
         correct=delivered["child@example.test"]
         wrong="000000" if correct!="000000" else "111111"
         with db._conn() as conn,conn.cursor() as cur:
@@ -106,11 +111,50 @@ def test_postgresql_otp_end_to_end(client,monkeypatch):
             assert sess["user"]["email"]=="child@example.test"
             assert sess["user"]["name"]=="Test Child"
             assert "email_login_challenge" not in sess
+            assert sess.permanent and sess.get("otp_remember_token")
+            device_token=sess["otp_remember_token"]
+        cookie_name=module.app.config["SESSION_COOKIE_NAME"]
+        cookie=client.get_cookie(cookie_name)
+        assert cookie and cookie.expires is not None
+        with db._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT token_hash, extract(epoch FROM (expires_at-now())) FROM email_login_remembered_sessions")
+            token_hash,remaining=cur.fetchone()
+            assert token_hash!=device_token and 29*86400<remaining<=30*86400
+        # Continued access in the same browser with no new OTP.
+        assert "Kamu sudah masuk sebagai" in client.get("/login").get_data(as_text=True)
+        assert "/login" in module.app.test_client().get("/akun").location
+        # A captured cookie is rejected after logout, even before its client expiry.
+        replay=module.app.test_client()
+        replay.set_cookie(cookie_name,cookie.value)
+        assert "Kamu sudah masuk sebagai" in replay.get("/login").get_data(as_text=True)
+        assert client.get("/logout").status_code==302
+        assert "/login" in replay.get("/akun").location
+        with db._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT revoked_at IS NOT NULL FROM email_login_remembered_sessions")
+            assert cur.fetchone()[0]
+        # A new opted-in session expires on the server even if the browser keeps the cookie.
+        with db._conn() as conn,conn.cursor() as cur:
+            cur.execute("UPDATE email_login_challenges SET issued_at=now()-interval '2 minutes' WHERE id=%s",(cid,))
+        expiry_client=module.app.test_client()
+        c,expiry_id=request_otp(expiry_client,"child@example.test","grammar",remember=True)
+        assert expiry_client.post("/auth/email/verify",data={"code":delivered["child@example.test"],"csrf":c}).status_code==302
+        with db._conn() as conn,conn.cursor() as cur:
+            cur.execute("UPDATE email_login_remembered_sessions SET expires_at=now()-interval '1 second' WHERE revoked_at IS NULL")
+        assert "/login" in expiry_client.get("/akun").location
         with module.app.app_context():
             assert otp.verify(cid,correct) is None
         with db._conn() as conn,conn.cursor() as cur:
             cur.execute("SELECT name FROM users WHERE email='child@example.test'")
             assert cur.fetchone()[0]=="Test Child"
+        # A family owner choosing not to remember stays browser-session-only.
+        with db._conn() as conn,conn.cursor() as cur:
+            cur.execute("UPDATE email_login_challenges SET issued_at=now()-interval '2 minutes' WHERE id=%s",(expiry_id,))
+        ordinary=module.app.test_client()
+        c,_=request_otp(ordinary,"child@example.test","grammar")
+        assert ordinary.post("/auth/email/verify",data={"code":delivered["child@example.test"],"csrf":c}).status_code==302
+        with ordinary.session_transaction() as sess:
+            assert not sess.permanent and "otp_remember_token" not in sess
+        assert ordinary.get_cookie(cookie_name).expires is None
         # Existing Google identity is not overwritten, and public learners land on account.
         existing=module.app.test_client()
         c,existing_id=request_otp(existing,"existing@example.test")
@@ -119,6 +163,8 @@ def test_postgresql_otp_end_to_end(client,monkeypatch):
         with existing.session_transaction() as sess:
             assert sess["user"]["name"]=="Existing User"
             assert sess["user"]["picture"]=="avatar"
+            assert not sess.permanent and "otp_remember_token" not in sess
+        assert existing.get_cookie(cookie_name).expires is None
         # Five wrong guesses render the correct code unusable.
         locked=module.app.test_client()
         c,locked_id=request_otp(locked,"locked@example.test")

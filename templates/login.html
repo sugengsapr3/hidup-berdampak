@@ -13,6 +13,11 @@
         </div>
       </div>
 
+      {% if current_user %}
+      <p class="auth-sub" style="text-align:left;">Kamu sudah masuk sebagai <strong>{{ current_user.name or current_user.email }}</strong>.</p>
+      <a href="{{ url_for('grammar.home') if login_destination=='grammar' else url_for('account') }}" class="btn btn-gold" style="display:block;width:100%;text-align:center;">Lanjutkan</a>
+      <a href="{{ url_for('logout') }}" class="auth-btn" style="margin-top:12px;">Keluar untuk ganti akun</a>
+      {% else %}
       <form method="post" action="{{ url_for('email_login.request_code') }}" class="auth-email-form">
         <input type="hidden" name="csrf" value="{{ otp_csrf }}">
         <input type="hidden" name="next" value="{{ login_destination }}">
@@ -21,6 +26,12 @@
           <input type="email" id="email" name="email" placeholder="nama@gmail.com" autocomplete="email" maxlength="254" required {% if not otp_enabled %}disabled aria-describedby="otp-unavailable"{% endif %}>
         </div>
         {% if otp_enabled %}
+        {% if otp_family_only %}
+        <label for="remember-device" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:12px 0 16px;font-size:.88rem;line-height:1.4;">
+          <input type="checkbox" id="remember-device" name="remember_device" value="1" style="width:18px;height:18px;flex:0 0 18px;margin-top:2px;accent-color:#800FDD;">
+          <span>Tetap masuk selama 30 hari di perangkat ini<br><small style="opacity:.8;">Centang hanya pada perangkat pribadi.</small></span>
+        </label>
+        {% endif %}
         <button type="submit" class="btn btn-gold" style="width:100%;min-height:48px;">MASUK</button>
         <p class="auth-terms" style="margin:10px 0 0;text-align:left;">{% if otp_family_only %}Kode email 6 digit untuk akun keluarga terdaftar. Pengguna lain dapat masuk dengan Google.{% else %}Kami mengirim kode 6 digit ke emailmu. Tanpa password.{% endif %}</p>
         {% else %}
@@ -43,6 +54,7 @@
       <p class="auth-terms" style="margin-top:22px;">Belum punya akun? Daftar otomatis dengan email terverifikasi.</p>
       <p class="auth-terms" style="margin-top:10px;">Dengan melanjutkan, kamu menyetujui <a href="{{ url_for('about') }}">Ketentuan Layanan</a> dan <a href="{{ url_for('about') }}">Kebijakan Privasi</a>.</p>
       <p class="auth-terms" style="margin-top:10px;">Admin masuk dengan Google.</p>
+      {% endif %}
     </div>
   </div>
 </section>
