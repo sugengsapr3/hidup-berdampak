@@ -30,3 +30,23 @@ Academy profile; from the general login screen they go to the Learning Hub.
   verify login and family role with each authorized learner, check old Google
   login and existing CBT flows, then merge and configure production separately.
   Do not generate fake student scores or send unsolicited OTPs to children.
+
+
+## Free family pilot: Gmail sender via Apps Script
+
+Use a separate Apps Script project owned by the approved dedicated Gmail sender.
+Install `integrations/gmail_otp_relay.gs`, manually run `setupRelay` as that
+owner and approve **send mail only**. It generates a private shared secret in
+Script Properties without logging it. In project settings, set
+`OTP_ALLOWED_RECIPIENTS` to the approved family pilot email(s), starting with one.
+Deploy as Web app, execute as the owner, access Anyone (the endpoint itself
+still requires a time-limited HMAC signature, non-replayed nonce and exact
+recipient allowlist; no anonymous sends). Copy the /exec URL and
+`OTP_RELAY_SECRET` privately into the Vercel Preview environment as
+`OTP_APPS_SCRIPT_URL` and sensitive `OTP_APPS_SCRIPT_SECRET`. Never commit
+the secret, email list or credentials. Redeploy Preview. The relay is limited
+to 30 delivery attempts/24h, 8 per recipient, 3/15 min and 60s cooldown,
+plus the provider quota. The site also restricts the relay to existing family
+profile owner emails. Google sign-in and Resend purchase emails are unchanged.
+If configuration is incomplete or delivery fails, OTP authentication is denied.
+Do not deploy this pilot to production or use it for commercial bulk email.

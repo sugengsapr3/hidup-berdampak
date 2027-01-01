@@ -188,6 +188,14 @@ def request_code():
         flash("Kode belum berhasil dikirim. Coba lagi nanti atau gunakan Google.", "error")
         return redirect(url_for("login",next=target))
     try:
+        # The domain-free Gmail relay is a family pilot only. The independent
+        # Apps Script allowlist provides a second restriction on delivery.
+        if emails.otp_relay_selected():
+            with db._conn() as conn,conn.cursor() as cur:
+                cur.execute("SELECT EXISTS(SELECT 1 FROM children WHERE lower(trim(owner_email))=%s)",(email,))
+                if not cur.fetchone()[0]:
+                    flash("Kode belum berhasil dikirim. Coba lagi nanti atau gunakan Google.","error")
+                    return redirect(url_for("login",next=target))
         challenge,code=issue(email,request.remote_addr)
         if challenge:
             # Never put the code in the cookie, response, logs or URL.

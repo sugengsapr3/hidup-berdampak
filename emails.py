@@ -13,6 +13,12 @@ Konfigurasi via environment:
 Aman: bila RESEND_API_KEY belum di-set, fungsi tidak error, hanya melewati kirim.
 """
 import os
+import hashlib
+import hmac
+import secrets
+import time
+import re
+from urllib.parse import urlsplit
 from email.utils import parseaddr
 
 import requests
@@ -28,12 +34,58 @@ def emails_enabled():
     return bool(RESEND_API_KEY)
 
 
+def otp_relay_config():
+    url = os.environ.get("OTP_APPS_SCRIPT_URL", "").strip()
+    secret = os.environ.get("OTP_APPS_SCRIPT_SECRET", "").strip()
+    if not url or len(secret) < 48:
+        return None
+    try:
+        parsed = urlsplit(url)
+        valid = (parsed.scheme == "https" and parsed.netloc == "script.google.com"
+                 and not parsed.query and not parsed.fragment
+                 and re.fullmatch(r"/macros/s/[A-Za-z0-9_-]+/exec", parsed.path))
+    except ValueError:
+        return None
+    return (url,secret) if valid else None
+
+def otp_relay_selected():
+    return bool(os.environ.get("OTP_APPS_SCRIPT_URL") or os.environ.get("OTP_APPS_SCRIPT_SECRET"))
+
 def otp_email_enabled():
+    if otp_relay_selected():
+        return otp_relay_config() is not None
+
     sender = parseaddr(os.environ.get("OTP_EMAIL_FROM", EMAIL_FROM))[1].lower()
     # A recipient-restricted testing sender cannot serve real learner accounts.
     return bool((os.environ.get("OTP_RESEND_API_KEY") or RESEND_API_KEY) and "@" in sender and not sender.endswith("@resend.dev"))
 
+def _send_gmail_relay(to, code):
+    config = otp_relay_config()
+    if not config or not re.fullmatch(r"[0-9]{6}", code):
+        return False
+    url,key = config
+    ts = int(time.time())
+    nonce = secrets.token_hex(16)
+    payload = {"ts":ts,"nonce":nonce,"to":to,"code":code}
+    message = "\n".join(("hb-otp-v1",str(ts),nonce,to,code))
+    payload["sig"] = hmac.new(key.encode(),message.encode(),hashlib.sha256).hexdigest()
+    try:
+        # ContentService redirects to a read-only result on script.googleusercontent.com.
+        # Do not allow requests to forward the signed body to a different endpoint.
+        resp = requests.post(url,json=payload,timeout=15,allow_redirects=False)
+        if resp.status_code in (302,303):
+            location = resp.headers.get("Location","")
+            parsed = urlsplit(location)
+            if parsed.scheme != "https" or parsed.netloc != "script.googleusercontent.com":
+                return False
+            resp = requests.get(location,timeout=10,allow_redirects=False)
+        return resp.status_code == 200 and resp.json().get("ok") is True
+    except (requests.RequestException,ValueError,AttributeError):
+        return False
+
 def send_login_code(to, code):
+    if otp_relay_selected():
+        return _send_gmail_relay(to,code)
     if not otp_email_enabled():
         return False
     html = f"""

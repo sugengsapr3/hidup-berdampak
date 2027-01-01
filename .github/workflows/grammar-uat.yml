@@ -8,6 +8,8 @@ on:
       - 'app.py'
       - 'email_login.py'
       - 'emails.py'
+      - 'integrations/gmail_otp_relay.gs'
+      - 'integrations/test_gmail_otp_relay.cjs'
       - 'templates/login*.html'
       - 'db.py'
       - 'cbt_*.py'
@@ -31,4 +33,6 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt 'pytest>=8,<10' pgserver==0.1.4
       - name: Run Academy and CBT regressions against ephemeral PostgreSQL
-        run: python -m pytest -q test_grammar_academy.py test_cbt_full_integration.py test_cbt_progress.py test_cbt_sat_bridge.py test_email_login.py
+        run: python -m pytest -q test_grammar_academy.py test_cbt_full_integration.py test_cbt_progress.py test_cbt_sat_bridge.py test_email_login.py test_gmail_otp_relay.py
+      - name: Test Gmail relay without sending real email
+        run: node integrations/test_gmail_otp_relay.cjs
