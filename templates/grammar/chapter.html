@@ -10,5 +10,6 @@
 <div class="row"><a class="btn" href="{{ url_for('grammar.test_view',level=level,number=ch.id,child=child) }}">{{ 'Ulangi CBT lengkap' if progress else 'Mulai CBT' }}</a>
 {% if progress and progress.wrong %}<a class="btn alt" href="{{ url_for('grammar.test_view',level=level,number=ch.id,child=child,mode='remedial') }}">Remedial {{ progress.wrong|length }} soal</a>{% endif %}</div>
 {% if progress and not progress.wrong and progress.best<80 %}<p class="notice">Semua kesalahan sudah dilatih. Ulang CBT lengkap untuk membuktikan kelulusan.</p>{% endif %}</section>
+{% if remedial_history %}<section class="panel"><h2>Riwayat Remedial</h2><p>Nilai remedial terakhir: <strong>{{ remedial_history[0].result.score }}%</strong>. Nilai CBT lengkap tetap terpisah.</p><p>Penguasaan berdasarkan soal yang sudah diperbaiki: <strong>{{ ((ch.questions|length - progress.wrong|length) * 100 / (ch.questions|length))|round|int }}%</strong>.</p><ul>{% for attempt in remedial_history %}<li>{{ attempt.created_at.strftime('%d %b %Y %H:%M UTC') }} — {{ attempt.result.score }}% ({{ attempt.result.correct_count }}/{{ attempt.result.total }} benar)</li>{% endfor %}</ul></section>{% endif %}
 </div>
 {% endblock %}
