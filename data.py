@@ -671,6 +671,7 @@ NAV_BUSINESS_ITEMS = [
 ]
 
 NAV_RESOURCES_ITEMS = [
+    {"label": "English Grammar Academy", "endpoint": "grammar.home"},
     {"label": "Artikel", "endpoint": "resources"},
     {"label": "Video", "endpoint": "resources"},
     {"label": "Tools", "endpoint": "resources"},
@@ -721,3 +722,4 @@ FOOTER_COLUMNS = [
         ],
     },
 ]
+

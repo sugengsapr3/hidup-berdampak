@@ -123,6 +123,11 @@ a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 {% include "_family_theme_picker.html" %}
 
 <main class="wrap">
+<section style="border:1px solid var(--hb-line);background:var(--hb-panel);border-radius:15px;padding:16px;margin-bottom:16px">
+  <strong>English Grammar Mastery Academy</strong>
+  <p style="color:var(--hb-muted);margin:6px 0">A1–C2 · 192 bab · CBT dan remedial terintegrasi.</p>
+  <a href="{{ url_for('grammar.home', child='dzaky') }}" style="color:var(--hb-accent);font-weight:800">Daftar / lanjutkan belajar →</a>
+</section>
   <div class="intro">
     <div>
       <div class="eyebrow">SMA Kelas 10 · Learning Hub</div>
@@ -319,3 +324,4 @@ a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </main>
 </body>
 </html>
+

@@ -111,6 +111,11 @@ p{color:var(--muted);line-height:1.55;margin:0}
 </header>
 {% include "_family_theme_picker.html" %}
 <main class="wrap">
+<section style="border:1px solid var(--hb-line);background:var(--hb-panel);border-radius:15px;padding:16px;margin-bottom:16px">
+  <strong>English Grammar Mastery Academy</strong>
+  <p style="color:var(--hb-muted);margin:6px 0">A1–C2 · 192 bab · CBT dan remedial terintegrasi.</p>
+  <a href="{{ url_for('grammar.home', child='hazel') }}" style="color:var(--hb-accent);font-weight:800">Daftar / lanjutkan belajar →</a>
+</section>
   <div class="profile">
     <div class="eyebrow">PAUD · Learning Hub</div>
     <h1>Hazel Aghnia Dinara</h1>
@@ -172,3 +177,4 @@ p{color:var(--muted);line-height:1.55;margin:0}
 </main>
 </body>
 </html>
+

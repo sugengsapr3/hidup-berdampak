@@ -1,0 +1,92 @@
+{% extends "grammar/layout.html" %}
+{% block academy %}
+{% macro plan_picker(selected='monthly') %}
+<fieldset class="plan-picker"><legend>Pilih paket langganan</legend>
+{% for code,plan in plans.items() %}<label class="plan-choice"><input type="radio" name="plan" value="{{ code }}" {% if selected==code %}checked{% endif %} required><span><strong>{{ plan.label }}</strong><br>{{ plan.price }}/{{ plan.period }}{% if code=='annual' %}<small> · Hemat Rp20.000/tahun</small>{% endif %}</span></label>{% endfor %}
+</fieldset>
+{% endmacro %}
+<section class="hero">
+  <div><p class="eyebrow">Hidup Berdampak · English Academy</p>
+    <h1>Grammar dari nol hingga mahir.</h1>
+    <p>Belajar bertahap dari A1 sampai C2 melalui konsep bilingual, contoh penggunaan, CBT per bab, dan remedial otomatis.</p>
+    <div class="row"><strong>6 level</strong> · <strong>192 bab</strong> · <strong>1.920 soal</strong></div>
+  </div>
+  <div class="panel">
+    {% if member and member.active %}
+      <p class="eyebrow">Akses aktif</p><h2>{{ member.name }}</h2>
+      {% if member.child %}<p>Akses keluarga — gratis.</p>{% else %}<p>Aktif sampai {{ member.expires.strftime('%d %B %Y') }} (UTC).</p>{% endif %}
+      {% if ready %}<a class="btn" href="#levels">Mulai belajar</a>{% else %}<p class="notice">Kurikulum belum tersedia. Tunggu impor admin.</p>{% endif %}
+    {% elif unavailable %}
+      <h2>Academy sedang tidak tersedia</h2><p>Koneksi database belum aktif. Tidak ada progres atau nilai yang dianggap tersimpan.</p>
+    {% elif child %}
+      <p class="eyebrow">Profil keluarga</p><h2>Akses gratis</h2>
+      <form action="{{ url_for('grammar.register',child=child) }}" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <p class="small">Daftarkan profil {{ name }} untuk menyimpan progres pribadi.</p>
+        <button class="btn" type="submit">Daftarkan profil keluarga</button>
+      </form>
+    {% elif not public_enabled %}
+      <h2>Akses keluarga</h2><p>English Grammar Academy sedang dalam tahap peluncuran keluarga. Pendaftaran umum belum dibuka.</p>
+      {% if not current_user %}<a class="btn" href="{{ url_for('login',next='grammar') }}">Masuk ke akun keluarga</a>
+      {% elif choices %}<p class="small">Pilih profil keluarga di bawah untuk mulai belajar.</p>
+      {% else %}<p class="small">Akun Anda belum memiliki profil keluarga Academy.</p>{% endif %}
+    {% else %}
+      <div class="plan-prices">
+        <div><span class="muted small">Bulanan</span><div class="price">Rp10.000 <small>/ bulan</small></div></div>
+        <div><span class="muted small">Tahunan · Hemat Rp20.000</span><div class="price">Rp100.000 <small>/ tahun</small></div></div>
+      </div>
+      <p>Akses seluruh level A1–C2. Batalkan kapan saja. Tidak ada perpanjangan otomatis.</p>
+      {% if not current_user %}
+        <a class="btn" href="{{ url_for('login',next='grammar') }}">Masuk / daftar dengan email atau Google</a>
+      {% elif member %}
+        <div class="notice">{% if member.cancelled %}Langganan dibatalkan. Pilih paket kembali jika ingin melanjutkan.{% elif member.expires %}Langganan berakhir {{ member.expires.strftime('%d %B %Y') }} (UTC).{% else %}Pendaftaran sudah tercatat.{% endif %}{% if not member.cancelled %} Menunggu aktivasi setelah pembayaran diverifikasi.{% endif %}</div>
+      {% else %}
+        <form action="{{ url_for('grammar.register') }}" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <p class="small">Akun: <strong>{{ name }}</strong>. Nama dan email akun digunakan untuk keanggotaan dan penyimpanan progres pribadi.</p>
+          {{ plan_picker() }}
+          <button class="btn" type="submit">Daftar Academy</button>
+        </form>
+      {% endif %}
+    {% endif %}
+    {% if public_enabled and member and not member.child and not unavailable %}
+      {% set chosen=member.plan or 'monthly' %}
+      <div class="subscription-box">
+        <p><strong>Paket pilihan:</strong> {{ plans[chosen].label }} · {{ plans[chosen].price }}/{{ plans[chosen].period }}</p>
+        {% if member.cancelled %}<p class="notice">Pembatalan tercatat. Tidak ada perpanjangan. {% if member.active %}Akses yang telah dibayar tetap aktif sampai tanggal di atas.{% endif %}</p>{% endif %}
+        <details {% if not member.active %}open{% endif %}><summary>{{ 'Pilih paket kembali' if member.cancelled else 'Ubah paket / perpanjang' }}</summary>
+          <form action="{{ url_for('grammar.subscription_plan') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf }}">{{ plan_picker(chosen) }}
+          <button class="btn alt" type="submit">Simpan pilihan paket</button></form>
+          <p class="small muted">Pembayaran online belum tersedia. Aktivasi atau perpanjangan dilakukan setelah pengelola memverifikasi pembayaran; jangan transfer sebelum menerima petunjuk resmi.</p>
+        </details>
+        {% if not member.cancelled %}
+        <details><summary>Batalkan langganan</summary>
+          <form action="{{ url_for('grammar.subscription_cancel') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="small"><input type="checkbox" name="confirm" value="yes" required> Saya ingin membatalkan langganan. Akses yang sudah dibayar tetap berlaku hingga masa aktif berakhir.</label><br><button class="btn alt" type="submit">Konfirmasi pembatalan</button></form>
+        </details>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% if choices %}
+<section class="panel"><h2>Profil keluarga</h2><p class="muted">Pilih profil yang berhak Anda akses. Setiap profil memiliki progres CBT tersendiri.</p><div class="row">
+{% for profile in choices %}<a class="btn alt" href="{{ url_for('grammar.home', child=profile.slug) }}">{{ profile.name }}</a>{% endfor %}
+{% if child and public_enabled %}<a href="{{ url_for('grammar.home') }}">Akun umum saya</a>{% endif %}
+</div></section>
+{% endif %}
+{% if is_admin %}<p class="spaced"><a href="{{ url_for('grammar.admin_view') }}">Dashboard admin Academy →</a></p>{% endif %}
+<section class="spaced" id="levels">
+<h2>Jalur belajar A1–C2</h2>
+{% if member and member.active %}
+{% set ns=namespace(passed=0,mastered=0,attempted=0) %}
+{% for lv,s in summary.items() %}{% set ns.passed=ns.passed+s.passed %}{% set ns.mastered=ns.mastered+s.mastered %}{% set ns.attempted=ns.attempted+s.attempted %}{% endfor %}
+<div class="panel"><div class="between"><div><strong>{{ ns.passed }} / {{ total }} bab lulus</strong><p class="muted">{{ ns.attempted }} diuji · {{ ns.mastered }} penguasaan ≥90%</p></div><strong>{{ (100*ns.passed/total)|round(1) }}%</strong></div><progress value="{{ ns.passed }}" max="{{ total }}"></progress></div>
+{% endif %}
+<div class="grid">
+{% for lv,s in summary.items() %}
+<article class="level"><div class="levelmark">{{ lv }}</div><h3>{{ s.title }}</h3><p class="muted">{{ s.total }} bab · {{ s.total*10 }} soal</p>
+{% if member and member.active and ready %}<progress value="{{ s.passed }}" max="{{ s.total }}"></progress><p class="small">{{ s.passed }} lulus · {{ s.mastered }} mastery</p><a class="btn alt" href="{{ url_for('grammar.level_view',level=lv,child=child) }}">Buka level</a>{% endif %}
+</article>{% endfor %}</div>
+</section>
+<section class="grid two"><article class="panel"><h3>Konsep → praktik</h3><p>Pelajari aturan, rumus, contoh dan kesalahan umum, lalu jawab 10 soal dengan komposisi 2 mudah, 4 sedang, 4 sulit.</p></article><article class="panel"><h3>CBT → remedial</h3><p>Nilai minimal 80%, mastery 90%. Soal yang salah dapat diulang. Nilai penuh hanya berubah setelah mengulang CBT lengkap.</p></article></section>
+{% endblock %}

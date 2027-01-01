@@ -43,6 +43,11 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
 <header><nav class="nav" aria-label="Navigasi"><a href="/generasi-berdampak">HIDUP. BERDAMPAK</a><span aria-hidden="true">/</span><a href="/generasi-berdampak/learninghub">Learning Hub</a><span aria-hidden="true">/</span><span>Fiori</span></nav></header>
 {% include "_family_theme_picker.html" %}
 <main class="wrap">
+<section style="border:1px solid var(--hb-line);background:var(--hb-panel);border-radius:15px;padding:16px;margin-bottom:16px">
+  <strong>English Grammar Mastery Academy</strong>
+  <p style="color:var(--hb-muted);margin:6px 0">A1–C2 · 192 bab · CBT dan remedial terintegrasi.</p>
+  <a href="{{ url_for('grammar.home', child='fiori') }}" style="color:var(--hb-accent);font-weight:800">Daftar / lanjutkan belajar →</a>
+</section>
   <div class="intro">
     <div>
       <div class="eyebrow">SD Kelas 5 · Learning Hub</div>
@@ -75,3 +80,4 @@ h1{font-size:clamp(30px,4.5vw,47px);letter-spacing:-.045em;line-height:1.15;marg
 </main>
 </body>
 </html>
+

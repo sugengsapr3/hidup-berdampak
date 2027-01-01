@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Verifikasi email | HIDUP. BERDAMPAK{% endblock %}
+{% block content %}
+<section class="section"><div class="container"><div class="auth-card">
+  <div class="auth-logo">HB</div>
+  <h1 class="auth-title">Masukkan kode masuk</h1>
+  <p class="auth-sub">Buka kotak masuk email yang kamu daftarkan. Kode 6 digit berlaku selama 10 menit dan hanya dapat digunakan sekali.</p>
+  <form method="post" action="{{ url_for('email_login.verify_code') }}" class="auth-email-form" style="margin-top:24px;">
+    <input type="hidden" name="csrf" value="{{ otp_csrf }}">
+    <div class="form-group">
+      <label for="code">Kode verifikasi</label>
+      <input type="text" name="code" id="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="000000" required autofocus style="font-size:1.5rem;letter-spacing:.35em;text-align:center;">
+    </div>
+    <button type="submit" class="btn btn-gold" style="width:100%;">Verifikasi &amp; masuk</button>
+  </form>
+  <p class="auth-terms">Tidak menerima kode? Periksa folder spam, atau tunggu minimal 60 detik.</p>
+  <a class="auth-btn" href="{{ url_for('login',next=login_destination) }}">Ubah email / minta kode baru</a>
+</div></div></section>
+{% endblock %}
