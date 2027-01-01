@@ -29,3 +29,19 @@ html[data-hb-theme] .topbar a:focus-visible, html[data-hb-theme] .site-header a:
 
 /* Active navigation needs a lighter violet on the dark header. */
 html[data-hb-theme] .site-header a.active, html[data-hb-theme] .topbar a.active, html[data-hb-theme] .site-header a[aria-current="page"] { color:#C69AFF; }
+
+/* Dropdowns are light surfaces inside a dark navigation header. */
+html[data-hb-theme] .site-header .dropdown-menu,
+html[data-hb-theme] .topbar .dropdown-menu { background:#FFFFFF; color:#18181B; border:1px solid #D7C4E8; }
+html[data-hb-theme] .site-header .dropdown-menu a,
+html[data-hb-theme] .topbar .dropdown-menu a { color:#18181B; }
+html[data-hb-theme] .dropdown-menu a strong { color:#18181B; }
+html[data-hb-theme] .dropdown-menu a small { color:#555861; }
+html[data-hb-theme] .site-header .dropdown-menu a:hover,
+html[data-hb-theme] .site-header .dropdown-menu a:focus-visible,
+html[data-hb-theme] .topbar .dropdown-menu a:hover,
+html[data-hb-theme] .topbar .dropdown-menu a:focus-visible { background:#800FDD; color:#FFFFFF; }
+html[data-hb-theme] .dropdown-menu a:hover strong,
+html[data-hb-theme] .dropdown-menu a:hover small,
+html[data-hb-theme] .dropdown-menu a:focus-visible strong,
+html[data-hb-theme] .dropdown-menu a:focus-visible small { color:#FFFFFF; }
