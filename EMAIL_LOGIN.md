@@ -26,6 +26,15 @@ Academy profile; from the general login screen they go to the Learning Hub.
   the global pilot limits before public commercial launch. Transient challenge
   records older than 48 hours are purged on subsequent issuance.
 - Admin identities are not allowed to authenticate with email OTP.
+- Family owners can opt in to a persistent, private-device session for up to
+  30 days. The checkbox is off by default; verification of a new OTP is still
+  required before a session is established. The signed Secure, HttpOnly cookie
+  contains a random token, not a code. Only its keyed hash is stored in Neon.
+  The server checks the fixed expiration, revocation and current profile
+  ownership on authenticated requests. Logout revokes the token and clears the
+  cookie; closing the browser without logging out keeps an opted-in session
+  active until expiration. Other OTP, Google and administrator sign-ins remain
+  non-persistent. Clear the browser cookie or sign out on shared devices.
 - Before release: verify actual receipt in a test inbox controlled by the user,
   verify login and family role with each authorized learner, check old Google
   login and existing CBT flows, then merge and configure production separately.

@@ -14,6 +14,18 @@ import emails
 bp = Blueprint("email_login", __name__, url_prefix="/auth/email")
 TTL_MINUTES = 10
 MAX_GUESSES = 5
+REMEMBER_DAYS = 30
+REMEMBER_SCHEMA = """
+CREATE TABLE IF NOT EXISTS email_login_remembered_sessions (
+    token_hash TEXT PRIMARY KEY,
+    email_key TEXT NOT NULL,
+    child_slug TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS email_login_remembered_expiry_idx
+    ON email_login_remembered_sessions(expires_at);
+"""
 EMAIL_PATTERN = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}", re.ASCII)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS email_login_challenges (
@@ -78,6 +90,61 @@ def digest(purpose, *parts):
         key = key.encode()
     data = ("hb-email-login-v1:" + purpose + ":" + ":".join(str(p) for p in parts)).encode()
     return hmac.new(key, data, hashlib.sha256).hexdigest()
+
+def create_remembered_session(email, child):
+    """A 30-day, server-revocable token for a verified family owner only."""
+    if not child or email in admin_emails():
+        return None
+    token = secrets.token_urlsafe(32)
+    with db._conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(38261111)")
+        cur.execute(REMEMBER_SCHEMA)
+        cur.execute("DELETE FROM email_login_remembered_sessions WHERE expires_at <= now()")
+        cur.execute("""
+            INSERT INTO email_login_remembered_sessions(token_hash,email_key,child_slug,expires_at)
+            SELECT %s,%s,slug,now()+make_interval(days => %s) FROM children
+            WHERE slug=%s AND lower(trim(owner_email))=%s
+            RETURNING token_hash
+        """, (digest("remember",token),digest("email",email),REMEMBER_DAYS,child,email))
+        return token if cur.fetchone() else None
+
+def enforce_remembered_session():
+    """Absolute expiry and revocation are checked on the server, not just in a cookie."""
+    token = session.get("otp_remember_token")
+    if not token or request.endpoint == "static":
+        return
+    email = (session.get("user") or {}).get("email","").strip().lower()
+    valid = False
+    if email and email not in admin_emails() and db.db_enabled():
+        try:
+            with db._conn() as conn, conn.cursor() as cur:
+                cur.execute("""
+                    SELECT EXISTS(
+                        SELECT 1 FROM email_login_remembered_sessions r
+                        JOIN children c ON c.slug=r.child_slug
+                        WHERE r.token_hash=%s AND r.email_key=%s
+                          AND lower(trim(c.owner_email))=%s
+                          AND r.revoked_at IS NULL AND r.expires_at>now()
+                    )
+                """, (digest("remember",token),digest("email",email),email))
+                valid = bool(cur.fetchone()[0])
+        except Exception:
+            current_app.logger.warning("Remembered login verification failed")
+    if not valid:
+        session.clear()
+
+def revoke_current_remembered_session():
+    token = session.get("otp_remember_token")
+    if not token:
+        return
+    try:
+        with db._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                UPDATE email_login_remembered_sessions SET revoked_at=now()
+                WHERE token_hash=%s AND revoked_at IS NULL
+            """, (digest("remember",token),))
+    except Exception:
+        current_app.logger.warning("Remembered login revocation failed")
 
 def issue(email, network):
     """Serialize issuance across workers; rate limits survive cookie deletion."""
@@ -204,6 +271,7 @@ def request_code():
             if ok:
                 session["email_login_challenge"]=challenge
                 session["email_login_destination"]=target
+                session["email_login_remember"]=request.form.get("remember_device")=="1"
                 flash("Kode telah dikirim. Periksa kotak masuk atau spam.", "success")
                 return redirect(url_for("email_login.verify_code"))
         else:
@@ -235,8 +303,20 @@ def verify_code():
                 current_app.logger.warning("Email login verification failed")
         if result:
             user,child=result
+            remember=bool(session.get("email_login_remember")) and bool(child)
             session.clear()
             session["user"]=user
+            # Never persist Google/admin or unverified/non-family sessions.
+            session.permanent=False
+            if remember:
+                try:
+                    device_token=create_remembered_session(user["email"].strip().lower(),child)
+                    if device_token:
+                        session["otp_remember_token"]=device_token
+                        session.permanent=True
+                except Exception:
+                    current_app.logger.warning("Remembered login creation failed")
+                    flash("Masuk berhasil. Opsi tetap masuk belum tersedia pada sesi ini.","error")
             flash(f"Selamat datang, {user['name']}!", "success")
             if target=="grammar":
                 from grammar_academy import FAMILY
