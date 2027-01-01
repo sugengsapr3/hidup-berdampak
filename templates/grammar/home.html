@@ -32,7 +32,7 @@
       </div>
       <p>Akses seluruh level A1–C2. Batalkan kapan saja. Tidak ada perpanjangan otomatis.</p>
       {% if not current_user %}
-        <a class="btn" href="{{ url_for('login') }}">Masuk / daftar dengan Google</a>
+        <a class="btn" href="{{ url_for('login',next='grammar') }}">Masuk / daftar dengan email atau Google</a>
       {% elif member %}
         <div class="notice">{% if member.cancelled %}Langganan dibatalkan. Pilih paket kembali jika ingin melanjutkan.{% elif member.expires %}Langganan berakhir {{ member.expires.strftime('%d %B %Y') }} (UTC).{% else %}Pendaftaran sudah tercatat.{% endif %}{% if not member.cancelled %} Menunggu aktivasi setelah pembayaran diverifikasi.{% endif %}</div>
       {% else %}

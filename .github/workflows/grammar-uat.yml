@@ -6,6 +6,9 @@ on:
       - 'grammar_academy/**'
       - 'templates/grammar/**'
       - 'app.py'
+      - 'email_login.py'
+      - 'emails.py'
+      - 'templates/login*.html'
       - 'db.py'
       - 'cbt_*.py'
       - 'test_*.py'
@@ -28,4 +31,4 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt 'pytest>=8,<10' pgserver==0.1.4
       - name: Run Academy and CBT regressions against ephemeral PostgreSQL
-        run: python -m pytest -q test_grammar_academy.py test_cbt_full_integration.py test_cbt_progress.py test_cbt_sat_bridge.py
+        run: python -m pytest -q test_grammar_academy.py test_cbt_full_integration.py test_cbt_progress.py test_cbt_sat_bridge.py test_email_login.py

@@ -83,7 +83,7 @@ def secure():
     if request.endpoint != "grammar.home" and not email():
         if request.is_json:
             return {"error":"Silakan masuk kembali."},401
-        return redirect(url_for("login"))
+        return redirect(url_for("login",next="grammar"))
 
 @bp.after_request
 def private_response(response):
@@ -161,7 +161,7 @@ def home():
                 context.update(member=m,name=ident["name"],choices=family_choices(cur),
                                csrf=csrf(),ready=storage.imported(cur)==set(core.LEVELS),summary=core.progress_summary(storage.progress(cur,ident["key"])))
     elif child:
-        return redirect(url_for("login"))
+        return redirect(url_for("login",next="grammar"))
     return render_template("grammar/home.html",**context)
 
 @bp.post("/register")

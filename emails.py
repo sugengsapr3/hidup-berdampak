@@ -13,6 +13,7 @@ Konfigurasi via environment:
 Aman: bila RESEND_API_KEY belum di-set, fungsi tidak error, hanya melewati kirim.
 """
 import os
+from email.utils import parseaddr
 
 import requests
 
@@ -27,6 +28,27 @@ def emails_enabled():
     return bool(RESEND_API_KEY)
 
 
+def otp_email_enabled():
+    sender = parseaddr(os.environ.get("OTP_EMAIL_FROM", EMAIL_FROM))[1].lower()
+    # A recipient-restricted testing sender cannot serve real learner accounts.
+    return bool((os.environ.get("OTP_RESEND_API_KEY") or RESEND_API_KEY) and "@" in sender and not sender.endswith("@resend.dev"))
+
+def send_login_code(to, code):
+    if not otp_email_enabled():
+        return False
+    html = f"""
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#242124;padding:24px">
+      <h2>HIDUP BERDAMPAK</h2>
+      <p>Gunakan kode berikut untuk masuk ke akunmu:</p>
+      <p style="font-size:32px;font-weight:bold;letter-spacing:8px;background:#f6edf0;padding:18px;text-align:center">{code}</p>
+      <p>Kode berlaku 10 menit dan hanya bisa digunakan sekali. Jangan bagikan kode kepada siapa pun.</p>
+      <p>Jika kamu tidak meminta kode ini, abaikan pesan ini.</p>
+    </div>"""
+    ok, _ = _send(to, "Kode masuk Hidup Berdampak", html,
+                  sender=os.environ.get("OTP_EMAIL_FROM", EMAIL_FROM),
+                  api_key=os.environ.get("OTP_RESEND_API_KEY") or RESEND_API_KEY)
+    return ok
+
 def _rupiah(amount):
     try:
         return "Rp " + f"{int(amount):,}".replace(",", ".")
@@ -34,18 +56,19 @@ def _rupiah(amount):
         return f"Rp {amount}"
 
 
-def _send(to, subject, html, *, attachment=None):
+def _send(to, subject, html, *, attachment=None, sender=None, api_key=None):
     """Kirim satu email. Kembalikan (ok, error). Tidak melempar exception."""
-    if not RESEND_API_KEY:
+    key = api_key or RESEND_API_KEY
+    if not key:
         return False, "RESEND_API_KEY belum di-set."
-    payload = {"from": EMAIL_FROM, "to": [to], "subject": subject, "html": html}
+    payload = {"from": sender or EMAIL_FROM, "to": [to], "subject": subject, "html": html}
     if attachment:
         payload["attachments"] = [attachment]
     try:
         resp = requests.post(
             _RESEND_ENDPOINT,
             headers={
-                "Authorization": f"Bearer {RESEND_API_KEY}",
+                "Authorization": f"Bearer {key}",
                 "Content-Type": "application/json",
             },
             json=payload,
@@ -116,3 +139,4 @@ def send_purchase_emails(buyer_email, buyer_name, course_title, amount):
     result["admin"] = "ok" if ok2 else f"gagal: {err2}"
 
     return result
+
