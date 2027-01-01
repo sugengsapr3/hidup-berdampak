@@ -1,6 +1,8 @@
 """English Grammar Mastery Academy, separate public enrollment and family access."""
 import hashlib
 import hmac
+import os
+from urllib.parse import urlsplit, unquote
 import secrets
 import uuid
 from random import SystemRandom
@@ -15,6 +17,42 @@ from . import core, storage
 bp = Blueprint("grammar", __name__, url_prefix="/grammar")
 FAMILY = ("dzaky", "hadziq", "fiori", "hazel")
 RNG = SystemRandom()
+# Non-secret fingerprint of the designated isolated Neon preview endpoint + database.
+PREVIEW_DB_FINGERPRINT = "87465a40b94dbd64daf03d0eb833b04b36b6fb1477e7524e15c5fc7af98cf984"
+
+def preview_database_verified():
+    try:
+        parsed = urlsplit(db.DATABASE_URL or "")
+        if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname:
+            return False
+        first, _, suffix = parsed.hostname.partition(".")
+        host = first.removesuffix("-pooler") + "." + suffix
+        fingerprint = hashlib.sha256((host + "/" + unquote(parsed.path.lstrip("/"))).encode()).hexdigest()
+        return hmac.compare_digest(fingerprint, PREVIEW_DB_FINGERPRINT)
+    except (ValueError, TypeError):
+        return False
+
+def is_preview():
+    return os.environ.get("VERCEL_ENV") == "preview"
+
+@bp.get("/preview-status")
+def preview_status():
+    if not is_preview():
+        abort(404)
+    if not preview_database_verified():
+        return {"preview_database_verified": False, "curriculum_ready": False}, 503
+    try:
+        with db._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT level, jsonb_array_length(chapters), (SELECT sum(jsonb_array_length(c->'questions')) FROM jsonb_array_elements(chapters) c) FROM grammar_curriculum")
+            rows = cur.fetchall()
+        ready = {level: (chapters, questions) for level, chapters, questions in rows} == {
+            level: (total, total * 10) for level, (_, total) in core.LEVELS.items()}
+        return {"preview_database_verified": True, "curriculum_ready": ready,
+                "levels": len(rows), "chapters": sum(r[1] for r in rows),
+                "questions": sum(r[2] or 0 for r in rows)}, 200 if ready else 503
+    except Exception:
+        return {"preview_database_verified": True, "curriculum_ready": False}, 503
+
 
 def admin():
     return current_app.extensions["grammar_admin_check"]()
@@ -32,6 +70,12 @@ def validate_csrf(supplied):
 
 @bp.before_request
 def secure():
+    if request.endpoint == "grammar.preview_status":
+        return
+    # Keep the anonymous landing available, but never connect a preview to the wrong DB.
+    if is_preview() and not (request.endpoint == "grammar.home" and not email()):
+        if not preview_database_verified():
+            abort(503, "Database preview Academy belum terverifikasi.")
     # Do not let a default, publicly known development secret authorize enrollments.
     if current_app.secret_key in (None, "", "dev-secret-ganti-di-produksi"):
         if request.endpoint != "grammar.home" or email():

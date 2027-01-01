@@ -239,3 +239,31 @@ def test_subscription_plans():
     assert core.PLANS["monthly"]["amount"]==10000
     assert core.PLANS["annual"]["amount"]==100000
     assert 12*core.PLANS["monthly"]["amount"]-core.PLANS["annual"]["amount"]==20000
+
+
+def test_preview_database_guard(monkeypatch):
+    import hashlib
+    import app as module
+    import db
+    import grammar_academy as grammar
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setattr(grammar, "PREVIEW_DB_FINGERPRINT",
+                        hashlib.sha256(b"preview.example.test/neondb").hexdigest())
+    monkeypatch.setattr(db, "DATABASE_URL", "postgresql://u:p@preview-pooler.example.test/neondb")
+    assert grammar.preview_database_verified()
+    monkeypatch.setattr(db, "DATABASE_URL", "postgresql://u:p@production.example.test/neondb")
+    def no_connect():
+        raise AssertionError("Must not connect to wrong database")
+    monkeypatch.setattr(db, "_conn", no_connect)
+    module.app.config.update(TESTING=True, SECRET_KEY="test-only-key")
+    client = module.app.test_client()
+    assert client.get("/grammar/").status_code == 200
+    status = client.get("/grammar/preview-status")
+    assert status.status_code == 503
+    assert status.json == {"preview_database_verified": False, "curriculum_ready": False}
+    with client.session_transaction() as sess:
+        sess["user"] = {"email": "test@example.test"}
+    assert client.get("/grammar/").status_code == 503
+    assert client.post("/grammar/register").status_code == 503
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    assert client.get("/grammar/preview-status").status_code == 404

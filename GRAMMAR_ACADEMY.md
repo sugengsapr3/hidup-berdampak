@@ -12,6 +12,12 @@ another learner's identity.
    database**, application SECRET_KEY and Google OAuth configuration. Do not
    point preview tests at production student data. Existing `children` and
    `learning_results` schema must be present for family verification and scores.
+   Preview Grammar routes fail closed if the configured DATABASE_URL does not
+   match the designated preview endpoint/database fingerprint in
+   `grammar_academy/__init__.py`. The read-only `/grammar/preview-status`
+   endpoint reports verification and aggregate curriculum counts without
+   student data or connection secrets; it is disabled in production. Update
+   the fingerprint if the approved Neon preview endpoint changes.
 2. Admin opens `/grammar/admin` and imports
    `English_Grammar_Mastery_Academy_A1-C2_Paket_Lengkap_192_Bab_1920_Soal.zip`.
    The importer validates 6 levels, 192 chapters and 1,920 questions (2 easy /
